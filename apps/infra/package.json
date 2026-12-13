@@ -9,9 +9,10 @@
     "check:types": "tsc -p .",
     "fix:lint": "eslint . --fix",
     "synth": "cdk synth --quiet",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run"
   },
   "dependencies": {
+    "@woolie/shared": "workspace:*",
     "aws-cdk-lib": "catalog:",
     "constructs": "catalog:"
   },

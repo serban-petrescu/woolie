@@ -4,18 +4,20 @@
   "private": true,
   "type": "module",
   "bin": {
-    "woolie": "./src/main.ts"
+    "woolie": "./src/cli.ts"
   },
   "scripts": {
     "check:lint": "eslint .",
     "check:types": "tsc -p .",
     "fix:lint": "eslint . --fix",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run"
   },
   "dependencies": {
     "@orpc/client": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/openapi-client": "catalog:",
-    "@woolie/shared": "workspace:*"
+    "@woolie/shared": "workspace:*",
+    "commander": "catalog:",
+    "zod": "catalog:"
   }
 }

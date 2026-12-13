@@ -3,11 +3,17 @@ packages:
   - packages/*
 
 allowBuilds:
+  cpu-features: false
   esbuild: true
+  protobufjs: false
+  ssh2: false
 
 catalog:
-  '@aws/aurora-dsql-drizzle': 0.2.0
+  '@aws-lambda-powertools/logger': 2.37.0
+  '@aws-lambda-powertools/parameters': 2.37.0
+  '@aws-sdk/client-ssm': 3.1189.0
   '@aws/aurora-dsql-node-postgres-connector': 0.1.9
+  '@aws/dsql-lint': 0.2.22
   '@eslint/js': 10.0.1
   '@hono/aws-lambda': 1.0.3
   '@orpc/client': 1.17.3
@@ -15,6 +21,7 @@ catalog:
   '@orpc/openapi': 1.17.3
   '@orpc/openapi-client': 1.17.3
   '@orpc/server': 1.17.3
+  '@testcontainers/postgresql': 12.2.2
   '@trivago/prettier-plugin-sort-imports': 7.0.0
   '@types/aws-lambda': 8.10.165
   '@types/node': 26.6.12
@@ -22,9 +29,11 @@ catalog:
   aws-cdk: 2.1150.0
   aws-cdk-lib: 2.279.0
   aws-jwt-verify: 5.2.1
+  commander: 15.1.0
   constructs: 10.8.1
   drizzle-kit: 0.31.11
   drizzle-orm: 0.45.4
+  drizzle-zod: 0.8.3
   esbuild: 0.28.2
   eslint: 10.17.0
   eslint-config-prettier: 10.2.0
@@ -34,6 +43,7 @@ catalog:
   pg: 8.23.1
   prettier: 3.10.2
   prettier-plugin-packagejson: 3.1.0
+  testcontainers: 12.2.2
   turbo: 2.11.14
   typescript: 6.0.3
   typescript-eslint: 8.75.0

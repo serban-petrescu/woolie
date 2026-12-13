@@ -1,6 +1,6 @@
-pnpm-lock.yaml
-.local/
-**/dist/
 **/cdk.out/
 **/coverage/
+**/dist/
+.local/
 apps/api/drizzle/
+pnpm-lock.yaml
