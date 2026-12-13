@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # The AWS deploy role trusts only this environment, which accepts deployments from main alone.
+    # Its secrets name the target account, so a fork deploys to its own AWS without editing this file.
     environment: dev
     steps:
       - uses: actions/checkout@v7
@@ -29,6 +30,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: aws-actions/configure-aws-credentials@v6
         with:
-          aws-region: eu-central-1
-          role-to-assume: arn:aws:iam::195408554582:role/CiCdCdkRole
-      - run: pnpm --filter @woolie/infra cdk deploy --all --require-approval never -c stage=dev
+          aws-region: ${{ secrets.AWS_REGION }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+      - run: >-
+          pnpm --filter @woolie/infra cdk deploy --all --require-approval never
+          -c stage=dev -c account=${{ secrets.AWS_ACCOUNT_ID }} -c region=${{ secrets.AWS_REGION }}
