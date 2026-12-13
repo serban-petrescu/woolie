@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isId, isThreadId, newChildThreadId, newId, newRootThreadId } from './ids.ts';
+import { isId, isThreadId, newChildThreadId, newId, newRootThreadId } from './id.util.ts';
 
 describe('ids', () => {
   it('creates prefixed flat ids', () => {

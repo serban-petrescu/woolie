@@ -11,5 +11,9 @@
     "check:types": "tsc -p .",
     "fix:lint": "eslint . --fix",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "@orpc/contract": "catalog:",
+    "zod": "catalog:"
   }
 }
