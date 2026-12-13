@@ -1,0 +1,15 @@
+{
+  "name": "@woolie/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "check:lint": "eslint .",
+    "check:types": "tsc -p .",
+    "fix:lint": "eslint . --fix",
+    "test": "vitest run"
+  }
+}
