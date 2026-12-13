@@ -1,0 +1,39 @@
+{
+  "name": "@woolie/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:lint": "eslint .",
+    "check:migrations": "node scripts/check-migrations.script.ts",
+    "check:types": "tsc -p .",
+    "fix:lint": "eslint . --fix",
+    "migration:generate": "node scripts/generate-migration.script.ts",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration"
+  },
+  "dependencies": {
+    "@aws-lambda-powertools/logger": "catalog:",
+    "@aws-lambda-powertools/parameters": "catalog:",
+    "@aws-sdk/client-ssm": "catalog:",
+    "@aws/aurora-dsql-node-postgres-connector": "catalog:",
+    "@hono/aws-lambda": "catalog:",
+    "@orpc/openapi": "catalog:",
+    "@orpc/server": "catalog:",
+    "@woolie/shared": "workspace:*",
+    "aws-jwt-verify": "catalog:",
+    "drizzle-orm": "catalog:",
+    "drizzle-zod": "catalog:",
+    "hono": "catalog:",
+    "pg": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@aws/dsql-lint": "catalog:",
+    "@testcontainers/postgresql": "catalog:",
+    "@types/aws-lambda": "catalog:",
+    "@types/pg": "catalog:",
+    "drizzle-kit": "catalog:",
+    "testcontainers": "catalog:"
+  }
+}

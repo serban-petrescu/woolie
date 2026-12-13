@@ -3,13 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "turbo run check:types check:lint test && pnpm check:format && pnpm check:md",
+    "check": "turbo run check:types check:lint check:migrations test && pnpm check:format && pnpm check:md",
     "check:format": "prettier --check .",
     "check:lint": "turbo run check:lint",
     "check:md": "markdownlint-cli2",
     "check:types": "turbo run check:types",
     "fix": "turbo run fix:lint && prettier --write . && markdownlint-cli2 --fix",
-    "test": "turbo run test"
+    "test": "turbo run test",
+    "test:integration": "turbo run test:integration"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",

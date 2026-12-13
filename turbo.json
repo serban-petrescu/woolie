@@ -20,6 +20,14 @@
     },
     "fix:lint": {
       "cache": false
+    },
+    "check:migrations": {
+      "outputs": []
+    },
+    "test:integration": {
+      "dependsOn": ["^build"],
+      "outputs": [],
+      "cache": false
     }
   }
 }
