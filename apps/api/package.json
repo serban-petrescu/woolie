@@ -1,0 +1,31 @@
+{
+  "name": "@woolie/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:lint": "eslint .",
+    "check:types": "tsc -p .",
+    "db:generate": "node scripts/db-generate.ts",
+    "fix:lint": "eslint . --fix",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aws/aurora-dsql-drizzle": "catalog:",
+    "@aws/aurora-dsql-node-postgres-connector": "catalog:",
+    "@hono/aws-lambda": "catalog:",
+    "@orpc/openapi": "catalog:",
+    "@orpc/server": "catalog:",
+    "@woolie/shared": "workspace:*",
+    "aws-jwt-verify": "catalog:",
+    "drizzle-orm": "catalog:",
+    "hono": "catalog:",
+    "pg": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "catalog:",
+    "@types/pg": "catalog:",
+    "drizzle-kit": "catalog:"
+  }
+}

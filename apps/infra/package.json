@@ -1,0 +1,22 @@
+{
+  "name": "@woolie/infra",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "cdk": "cdk",
+    "check:lint": "eslint .",
+    "check:types": "tsc -p .",
+    "fix:lint": "eslint . --fix",
+    "synth": "cdk synth --quiet",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "catalog:",
+    "constructs": "catalog:"
+  },
+  "devDependencies": {
+    "aws-cdk": "catalog:",
+    "esbuild": "catalog:"
+  }
+}

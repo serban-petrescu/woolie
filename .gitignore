@@ -1,8 +1,8 @@
-node_modules/
-.local/
-.turbo/
-dist/
-cdk.out/
-coverage/
 .env
 .env.*
+.local/
+.turbo/
+cdk.out/
+coverage/
+dist/
+node_modules/

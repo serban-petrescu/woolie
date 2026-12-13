@@ -3,3 +3,4 @@ pnpm-lock.yaml
 **/dist/
 **/cdk.out/
 **/coverage/
+apps/api/drizzle/
