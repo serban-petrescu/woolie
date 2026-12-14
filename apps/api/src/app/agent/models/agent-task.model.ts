@@ -10,5 +10,5 @@ export interface AgentTaskContext {
   owesReply: boolean;
   session: SessionUrls;
   model: { provider: string; model: string; baseUrl: string; apiKey: string };
-  github: { token: string; repository: string };
+  github: { token: string; repository: string; commitName: string; commitEmail: string };
 }

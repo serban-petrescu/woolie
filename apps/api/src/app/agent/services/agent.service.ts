@@ -96,7 +96,12 @@ export class AgentService {
       owesReply: owesReply(batch),
       session,
       model: { provider: MODEL_PROVIDER, model: gateway.smartModel, baseUrl: gateway.baseUrl, apiKey: gateway.apiKey },
-      github: { token: githubToken.token, repository: `${worker.owner}/${worker.repository}` },
+      github: {
+        token: githubToken.token,
+        repository: `${worker.owner}/${worker.repository}`,
+        commitName: `${worker.bot.slug}[bot]`,
+        commitEmail: `${worker.bot.botUserId}+${worker.bot.slug}[bot]@users.noreply.github.com`,
+      },
     };
   }
 

@@ -7,8 +7,15 @@ export const githubAppSecretSchema = z.object({
   privateKey: z.string().startsWith('-----BEGIN'),
 });
 
+// Commits are authored as the App's bot user: `<botUserId>+<slug>[bot]@users.noreply.github.com`.
+export const githubBotIdentitySchema = z.object({
+  slug: z.string(),
+  botUserId: z.coerce.string(),
+});
+
 export const githubWorkerSecretSchema = z.object({
   owner: z.string(),
+  bot: githubBotIdentitySchema,
   repository: z.string(),
   repositoryId: z.coerce.string(),
   installationId: z.coerce.string(),

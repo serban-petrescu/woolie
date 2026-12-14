@@ -10,7 +10,8 @@ const USAGE = `Usage: pnpm --filter @woolie/infra setup-secrets --env <env> --re
 
   --github-app-id <id> --github-app-key-file <pem>
   --github-owner <login> --github-repo <name> --github-repo-id <id>
-      --github-installation-id <id> [--github-workflow woolie-worker.yml] [--github-ref main]
+      --github-installation-id <id> --github-app-slug <slug> --github-bot-user-id <id>
+      [--github-workflow woolie-worker.yml] [--github-ref main]
   --model-gateway-key-file <file> --model-gateway-base-url <url> --smart-model <model id>
   --rotate-task-token-key
 
@@ -26,6 +27,8 @@ const { values } = parseArgs({
     'github-repo': { type: 'string' },
     'github-repo-id': { type: 'string' },
     'github-installation-id': { type: 'string' },
+    'github-app-slug': { type: 'string' },
+    'github-bot-user-id': { type: 'string' },
     'github-workflow': { type: 'string', default: 'woolie-worker.yml' },
     'github-ref': { type: 'string', default: 'main' },
     'model-gateway-key-file': { type: 'string' },
@@ -42,7 +45,7 @@ if (!values.env || !values.region) {
 const envName = values.env;
 const ssm = new SSMClient({ region: values.region });
 
-async function writeSecret(name: SecretName, value: Record<string, string>): Promise<void> {
+async function writeSecret(name: SecretName, value: Record<string, unknown>): Promise<void> {
   const parameterName = secretParameterName(envName, name);
   await ssm.send(
     new PutParameterCommand({
@@ -88,9 +91,13 @@ if (values['github-app-id'] || values['github-app-key-file']) {
 }
 
 if (values['github-repo']) {
-  await writeSecret(
-    SECRET_NAMES.githubWorker,
-    requireAll('github worker', {
+  const bot = requireAll('github bot identity', {
+    slug: values['github-app-slug'],
+    botUserId: values['github-bot-user-id'],
+  });
+  await writeSecret(SECRET_NAMES.githubWorker, {
+    bot,
+    ...requireAll('github worker', {
       owner: values['github-owner'],
       repository: values['github-repo'],
       repositoryId: values['github-repo-id'],
@@ -98,7 +105,7 @@ if (values['github-repo']) {
       workflow: values['github-workflow'],
       ref: values['github-ref'],
     }),
-  );
+  });
 }
 
 if (values['model-gateway-key-file']) {
