@@ -1,5 +1,6 @@
 import { ORPCError } from '@orpc/server';
 
+import { toLoggableError } from '../utils/error-log.util.ts';
 import { InvalidArgumentsError, NotFoundError, UnauthorizedError } from '../utils/errors.ts';
 import { getAppLogger } from '../utils/logger.util.ts';
 
@@ -19,6 +20,6 @@ export function toOrpcError(error: unknown): unknown {
   if (error instanceof UnauthorizedError) {
     return new ORPCError('UNAUTHORIZED');
   }
-  logger.error('unhandled procedure error', { errorName: error instanceof Error ? error.name : 'unknown' });
+  logger.error('unhandled procedure error', { error: toLoggableError(error) });
   return new ORPCError('INTERNAL_SERVER_ERROR');
 }

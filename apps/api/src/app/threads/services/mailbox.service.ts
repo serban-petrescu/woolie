@@ -1,5 +1,6 @@
 import { newId } from '@woolie/shared/utils/id.util';
 
+import { toLoggableError } from '../../common/utils/error-log.util.ts';
 import { getAppLogger } from '../../common/utils/logger.util.ts';
 import type { TaskDispatcher } from '../../tasks/models/task-dispatcher.model.ts';
 import type { Task } from '../../tasks/models/task.model.ts';
@@ -93,7 +94,7 @@ export class MailboxService {
       logger.error('task dispatch failed', {
         taskId: task.id,
         threadId: task.threadId,
-        errorName: error instanceof Error ? error.name : 'unknown',
+        error: toLoggableError(error),
       });
       await this.complete({ taskId: task.id, status: 'failed', errorText: DISPATCH_FAILED_ERROR });
     }
