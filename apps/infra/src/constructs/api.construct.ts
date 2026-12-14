@@ -16,6 +16,7 @@ export interface ApiProps {
 
 export class Api extends Construct {
   readonly url: string;
+  readonly handler: WoolieFunction;
 
   constructor(scope: Construct, id: string, props: ApiProps) {
     super(scope, id);
@@ -37,6 +38,7 @@ export class Api extends Construct {
       },
     });
     // Auth is enforced in the handler; the URL itself is public so the CLI can reach it directly.
+    this.handler = api;
     this.url = api.function.addFunctionUrl({ authType: lambda.FunctionUrlAuthType.NONE }).url;
 
     new CfnOutput(this, 'Url', { key: 'ApiUrl', value: this.url });

@@ -11,6 +11,7 @@ export interface DatabaseProps {
 
 export class Database extends Construct {
   readonly endpoint: string;
+  readonly migration: triggers.Trigger;
   private readonly clusterArn: string;
 
   constructor(scope: Construct, id: string, props: DatabaseProps) {
@@ -23,14 +24,14 @@ export class Database extends Construct {
     this.endpoint = `${cluster.attrIdentifier}.dsql.${region}.on.aws`;
 
     this.grantConnect(props.appRole);
-    this.createMigrationRunner(props.appRole);
+    this.migration = this.createMigrationRunner(props.appRole);
   }
 
   grantConnect(role: iam.IRole): void {
     iam.Grant.addToPrincipal({ grantee: role, actions: ['dsql:DbConnect'], resourceArns: [this.clusterArn] });
   }
 
-  private createMigrationRunner(appRole: iam.IRole): void {
+  private createMigrationRunner(appRole: iam.IRole): triggers.Trigger {
     const role = new iam.Role(this, 'MigrationRole', {
       assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com'),
       managedPolicies: [iam.ManagedPolicy.fromAwsManagedPolicyName('service-role/AWSLambdaBasicExecutionRole')],
@@ -51,7 +52,7 @@ export class Database extends Construct {
     });
 
     // Runs on every deploy whose runner code changed, before the stack reports success.
-    new triggers.Trigger(this, 'MigrateOnDeploy', {
+    return new triggers.Trigger(this, 'MigrateOnDeploy', {
       handler: runner.function,
       executeOnHandlerChange: true,
       timeout: Duration.minutes(10),
