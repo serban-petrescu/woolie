@@ -18,7 +18,7 @@ export function threadCommand(context: WoolieContext): Command {
   thread
     .command('new')
     .description('Start a thread; Woolie picks it up immediately')
-    .option('-s, --space <slug>', 'space to start the thread in', 'personal')
+    .option('-s, --space <slug>', 'space to start the thread in', 'home')
     .option('-t, --title <title>', 'short title', '')
     .option('-m, --message <text>', 'first message (reads stdin when omitted)')
     .action(
@@ -40,10 +40,10 @@ export function threadCommand(context: WoolieContext): Command {
         const { threads } = await context.authenticatedClient().threads.list();
         console.log(
           formatTable(
-            ['ID', 'UPDATED', 'STATUS', 'TITLE'],
+            ['ID', 'ACTIVITY', 'STATUS', 'TITLE'],
             threads.map((item) => [
               item.id,
-              item.updatedAt.slice(0, 16).replace('T', ' '),
+              item.lastActivityAt.slice(0, 16).replace('T', ' '),
               item.busy ? 'working' : 'idle',
               item.title,
             ]),
@@ -58,7 +58,9 @@ export function threadCommand(context: WoolieContext): Command {
     .argument('<threadId>')
     .action(
       withErrorHandling(async (threadId: string) => {
-        console.log(formatThreadDetail(await context.authenticatedClient().threads.get({ threadId })));
+        const client = context.authenticatedClient();
+        const [detail, { user }] = await Promise.all([client.threads.get({ threadId }), client.users.me()]);
+        console.log(formatThreadDetail(detail, user.id));
       }),
     );
 

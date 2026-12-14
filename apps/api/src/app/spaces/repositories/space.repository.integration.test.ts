@@ -1,15 +1,17 @@
 import { newId } from '@woolie/shared/utils/id.util';
 import { describe, expect, it } from 'vitest';
 
+import { seedUser } from '../../common/test/seed.fixture.ts';
 import { useTestDatabase } from '../../common/test/test-database.fixture.ts';
 import { SpaceRepository } from './space.repository.ts';
 
 const db = useTestDatabase();
 const repository = new SpaceRepository(db);
+const ownerUserId = await seedUser(db);
 
 function uniqueSpace() {
   const id = newId('space');
-  return { id, slug: `slug-${id}`, name: `Space ${id}` };
+  return { id, ownerUserId, slug: `slug-${id}`, name: `Space ${id}` };
 }
 
 describe('SpaceRepository', () => {

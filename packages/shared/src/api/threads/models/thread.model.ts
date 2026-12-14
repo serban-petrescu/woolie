@@ -3,25 +3,25 @@ import { z } from 'zod';
 const BODY_MAX_LENGTH = 64_000;
 const TITLE_MAX_LENGTH = 200;
 
-export const messageRoleSchema = z.enum(['user', 'assistant', 'system', 'event']);
+export const authorKindSchema = z.enum(['human', 'agent', 'system']);
 
 export const messageResponseSchema = z.object({
   id: z.string(),
-  role: messageRoleSchema,
+  authorKind: authorKindSchema,
   authorUserId: z.string().nullable(),
   bodyText: z.string(),
-  taskId: z.string().nullable(),
   createdAt: z.iso.datetime(),
 });
 
 export const threadResponseSchema = z.object({
   id: z.string(),
   spaceId: z.string(),
+  ownerUserId: z.string(),
   title: z.string(),
   // True while a turn is running; the thread accepts new messages either way.
   busy: z.boolean(),
   createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
+  lastActivityAt: z.iso.datetime(),
 });
 
 export const createThreadRequestSchema = z.object({

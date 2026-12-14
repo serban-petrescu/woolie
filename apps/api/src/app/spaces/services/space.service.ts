@@ -24,7 +24,10 @@ export class SpaceService {
     return space;
   }
 
-  ensureDefaults(): Promise<number> {
-    return this.spaceRepository.insertMissingBySlug(DEFAULT_SPACES.map((space) => ({ ...space, id: newId('space') })));
+  // Idempotent: slugs that already exist keep their original owner.
+  ensureDefaults(ownerUserId: string): Promise<number> {
+    return this.spaceRepository.insertMissingBySlug(
+      DEFAULT_SPACES.map((space) => ({ ...space, id: newId('space'), ownerUserId })),
+    );
   }
 }
