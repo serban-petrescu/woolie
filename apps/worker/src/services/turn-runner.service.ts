@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { REPLY_REPROMPT_ATTEMPTS } from '../constants/reply.constant.ts';
 import { REPLY_FALLBACK_NOTICE, REPLY_REPROMPT } from '../constants/worker.constant.ts';
+import { modelErrorOf } from '../utils/turn-outcome.util.ts';
 import { buildTurnPrompt } from '../utils/turn-prompt.util.ts';
 import type { AgentApiClient } from './agent-api-client.service.ts';
 import { AgentLogBufferService } from './agent-log-buffer.service.ts';
@@ -44,7 +45,7 @@ export class TurnRunnerService {
           logs.push(kind, data);
         },
       });
-      await session.prompt(buildTurnPrompt(current.batch));
+      await promptOrThrow(session, buildTurnPrompt(current.batch));
       if (current.owesReply) {
         await this.enforceReply(session);
       }
@@ -66,16 +67,29 @@ export class TurnRunnerService {
   }
 
   // A human-started turn must answer. The agent is asked again on its live session before the platform speaks for it.
-  private async enforceReply(session: { prompt: (text: string) => Promise<void> }): Promise<void> {
+  private async enforceReply(session: PromptableSession): Promise<void> {
     const { client } = this.options;
     for (let attempt = 0; attempt < REPLY_REPROMPT_ATTEMPTS; attempt++) {
       if ((await client.replies()).count > 0) {
         return;
       }
-      await session.prompt(REPLY_REPROMPT);
+      await promptOrThrow(session, REPLY_REPROMPT);
     }
     if ((await client.replies()).count === 0) {
       await client.reply({ message: REPLY_FALLBACK_NOTICE });
     }
+  }
+}
+
+interface PromptableSession {
+  prompt: (text: string) => Promise<void>;
+  readonly messages: readonly unknown[];
+}
+
+async function promptOrThrow(session: PromptableSession, text: string): Promise<void> {
+  await session.prompt(text);
+  const error = modelErrorOf(session.messages);
+  if (error) {
+    throw new Error(`model call failed: ${error}`);
   }
 }
