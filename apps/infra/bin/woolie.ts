@@ -6,8 +6,19 @@ import { AppStack } from '../src/stacks/app.stack.ts';
 import { SharedStack } from '../src/stacks/shared.stack.ts';
 
 const app = new App();
-const stage = String(app.node.tryGetContext('stage') ?? 'dev');
-const config = resolveEnvironment(stage, String(app.node.tryGetContext('env') ?? stage));
+
+function contextString(key: string): string | undefined {
+  const value: unknown = app.node.tryGetContext(key);
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
+}
+
+const stage = contextString('stage') ?? 'dev';
+const config = resolveEnvironment({
+  stage,
+  envName: contextString('env') ?? stage,
+  account: contextString('account') ?? process.env.CDK_DEFAULT_ACCOUNT,
+  region: contextString('region') ?? process.env.CDK_DEFAULT_REGION,
+});
 const env = { account: config.account, region: config.region };
 
 Tags.of(app).add(PROJECT_TAG, PROJECT_NAME);
