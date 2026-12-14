@@ -121,7 +121,7 @@ describe('MailboxService.step', () => {
 
     const outcome = await service.step(thread.id);
 
-    expect(outcome).toMatchObject({ kind: 'started', recoveredTaskId: stuck });
+    expect(outcome).toMatchObject({ kind: 'started' });
     expect(threads.releaseActiveTask).toHaveBeenCalledWith(thread.id, stuck);
     expect(tasks.finish).toHaveBeenCalledWith(stuck, 'failed', NOW, ABANDONED_TASK_ERROR);
     expect(messages.insert).toHaveBeenCalledWith(

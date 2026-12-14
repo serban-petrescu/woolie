@@ -101,7 +101,7 @@ describe('MailboxService against Postgres', () => {
 
     const later = createService(() => new Date(Date.now() + ABANDONED_TASK_AFTER_MS + 60_000));
     const reply = await seedHumanMessage(db, threadId, userId);
-    await expect(later.service.step(threadId)).resolves.toMatchObject({ kind: 'started', recoveredTaskId: stuckTask });
+    await expect(later.service.step(threadId)).resolves.toMatchObject({ kind: 'started' });
 
     const [stuck] = await db.select().from(tasksTable).where(eq(tasksTable.id, stuckTask));
     expect(stuck).toMatchObject({ status: 'failed', errorText: ABANDONED_TASK_ERROR });

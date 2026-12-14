@@ -25,9 +25,9 @@ export class MailboxService {
   }
 
   async step(threadId: string): Promise<StepOutcome> {
-    const outcome = await this.claimNextTurn(threadId);
-    if (outcome.recoveredTaskId) {
-      logger.warn('released a thread from an abandoned task', { taskId: outcome.recoveredTaskId, threadId });
+    const { outcome, recoveredTaskId } = await this.claimNextTurn(threadId);
+    if (recoveredTaskId) {
+      logger.warn('released a thread from an abandoned task', { taskId: recoveredTaskId, threadId });
     }
     if (outcome.kind === 'started') {
       await this.dispatch(outcome.task);
@@ -56,22 +56,23 @@ export class MailboxService {
     return outcome;
   }
 
-  private claimNextTurn(threadId: string): Promise<StepOutcome> {
-    return this.unitOfWork.run(async ({ threads, messages, tasks }): Promise<StepOutcome> => {
+  // Recovery is reported beside the outcome so it can be logged after the transaction commits.
+  private claimNextTurn(threadId: string): Promise<{ outcome: StepOutcome; recoveredTaskId?: string | undefined }> {
+    return this.unitOfWork.run(async ({ threads, messages, tasks }) => {
       const thread = await threads.findByIdForUpdate(threadId);
       if (!thread) {
-        return { kind: 'not_found' };
+        return { outcome: { kind: 'not_found' } };
       }
       let recoveredTaskId: string | undefined;
       if (thread.activeTaskId) {
         if (!(await this.recoverAbandoned({ threads, messages, tasks }, thread.activeTaskId))) {
-          return { kind: 'busy', activeTaskId: thread.activeTaskId };
+          return { outcome: { kind: 'busy', activeTaskId: thread.activeTaskId } };
         }
         recoveredTaskId = thread.activeTaskId;
       }
       const batch = await messages.listPending(threadId);
       if (batch.length === 0) {
-        return { kind: 'idle', recoveredTaskId };
+        return { outcome: { kind: 'idle' }, recoveredTaskId };
       }
       const task = await tasks.insert({ id: newId('task'), threadId });
       await messages.claimForTask(
@@ -79,7 +80,7 @@ export class MailboxService {
         task.id,
       );
       await threads.setActiveTask(threadId, task.id);
-      return { kind: 'started', task, batch, recoveredTaskId };
+      return { outcome: { kind: 'started', task, batch }, recoveredTaskId };
     });
   }
 
