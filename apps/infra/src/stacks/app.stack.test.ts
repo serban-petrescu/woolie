@@ -12,7 +12,7 @@ function synthesize(envName: string): Template {
   const userPool = new cognito.UserPool(poolStack, 'Pool');
   const stack = new AppStack(app, `App-${envName}`, {
     env,
-    config: { ...resolveEnvironment('dev', envName), account: env.account },
+    config: resolveEnvironment({ stage: 'dev', envName, ...env }),
     userPool,
     cognitoDomainUrl: 'https://woolie.auth.eu-central-1.amazoncognito.com',
   });
@@ -66,5 +66,15 @@ describe('AppStack', () => {
 
   it('exposes the API through a function URL', () => {
     dev.hasResourceProperties('AWS::Lambda::Url', { AuthType: 'NONE' });
+  });
+
+  it("lets the API read only its own environment's secrets", () => {
+    const statements = Object.values(dev.findResources('AWS::IAM::Policy')).flatMap(
+      (policy) =>
+        (policy.Properties as { PolicyDocument: { Statement: { Action: unknown; Resource: unknown }[] } })
+          .PolicyDocument.Statement,
+    );
+    const ssmRead = statements.find((statement) => JSON.stringify(statement.Action).includes('ssm:GetParameter'));
+    expect(JSON.stringify(ssmRead?.Resource)).toContain(':parameter/woolie/dev/*');
   });
 });

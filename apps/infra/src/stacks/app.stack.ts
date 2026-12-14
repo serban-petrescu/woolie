@@ -5,6 +5,7 @@ import type { Construct } from 'constructs';
 
 import { Api } from '../constructs/api.construct.ts';
 import { Database } from '../constructs/database.construct.ts';
+import { SecretsAccess } from '../constructs/secrets-access.construct.ts';
 import { Storage } from '../constructs/storage.construct.ts';
 import type { EnvironmentConfig } from '../models/environment-config.model.ts';
 
@@ -26,6 +27,7 @@ export class AppStack extends Stack {
 
     const database = new Database(this, 'Database', { persistent: config.persistent, appRole: apiRole });
     new Storage(this, 'Storage', { persistent: config.persistent });
+    new SecretsAccess(this, 'SecretsAccess', { envName: config.envName, readers: [apiRole] });
     new Api(this, 'Api', {
       envName: config.envName,
       role: apiRole,

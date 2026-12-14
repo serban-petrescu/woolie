@@ -37,5 +37,4 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Runs against Postgres in a local container; no AWS credentials exist in this job.
       - run: pnpm test:integration

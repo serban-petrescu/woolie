@@ -8,6 +8,7 @@
     "check:lint": "eslint .",
     "check:types": "tsc -p .",
     "fix:lint": "eslint . --fix",
+    "setup-secrets": "node scripts/setup-secrets.script.ts",
     "synth": "cdk synth --quiet",
     "test": "vitest run"
   },
@@ -17,6 +18,7 @@
     "constructs": "catalog:"
   },
   "devDependencies": {
+    "@aws-sdk/client-ssm": "catalog:",
     "aws-cdk": "catalog:",
     "esbuild": "catalog:"
   }
