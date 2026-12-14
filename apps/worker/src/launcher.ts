@@ -33,6 +33,7 @@ async function main(): Promise<void> {
 
   await new TurnRunnerService({
     client,
+    current,
     workdir: env.WOOLIE_WORKDIR,
     agentDir: join(env.WOOLIE_WORKDIR, '..', '.woolie-agent'),
     skillsDir: join(import.meta.dirname, '..', 'skills'),
