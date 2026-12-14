@@ -1,0 +1,46 @@
+import { implement } from '@orpc/server';
+import { agentContract } from '@woolie/shared/api/agent/contracts/agent.contract';
+
+import type { ApiContext } from '../../common/orpc/context.ts';
+import { toMessageResponse } from '../../threads/utils/thread-response.util.ts';
+import type { TaskTokenMiddleware } from '../middleware/task-token.middleware.ts';
+import type { AgentService } from '../services/agent.service.ts';
+
+export function buildAgentOrpcRouter(agentService: AgentService, taskAuthenticated: TaskTokenMiddleware) {
+  const agent = implement(agentContract).$context<ApiContext>();
+  const authed = agent.use(taskAuthenticated);
+
+  return {
+    exchangeGithubOidc: agent.exchangeGithubOidc.handler(async ({ input }) => ({
+      taskToken: await agentService.exchangeGithubOidc(input.taskId, input.oidcToken),
+    })),
+    currentTask: authed.currentTask.handler(async ({ context }) => {
+      const current = await agentService.currentTask(context.task);
+      return {
+        task: { id: current.task.id, threadId: current.task.threadId },
+        thread: { id: current.thread.id, title: current.thread.title },
+        batch: current.batch.map(toMessageResponse),
+        owesReply: current.owesReply,
+        session: {
+          downloadUrl: current.session.downloadUrl ?? null,
+          uploadUrl: current.session.uploadUrl,
+          uploadKey: current.session.uploadKey,
+        },
+        model: current.model,
+        github: current.github,
+      };
+    }),
+    reply: authed.reply.handler(async ({ input, context }) => ({
+      messageId: await agentService.reply(context.task, input.message),
+    })),
+    replies: authed.replies.handler(async ({ context }) => ({ count: await agentService.replyCount(context.task) })),
+    logs: authed.logs.handler(async ({ input, context }) => {
+      await agentService.writeLogs(context.task, input.events);
+      return {};
+    }),
+    complete: authed.complete.handler(async ({ input, context }) => {
+      await agentService.complete(context.task, input);
+      return {};
+    }),
+  };
+}

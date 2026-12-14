@@ -1,0 +1,28 @@
+{
+  "name": "@woolie/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "wai": "./dist/wai.mjs"
+  },
+  "scripts": {
+    "build": "node scripts/build.script.ts",
+    "check:lint": "eslint .",
+    "check:types": "tsc -p .",
+    "fix:lint": "eslint . --fix",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "catalog:",
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@orpc/openapi-client": "catalog:",
+    "@woolie/shared": "workspace:*",
+    "commander": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "esbuild": "catalog:"
+  }
+}

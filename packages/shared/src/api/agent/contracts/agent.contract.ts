@@ -1,0 +1,49 @@
+import { oc } from '@orpc/contract';
+
+import {
+  agentLogsRequestSchema,
+  agentRepliesResponseSchema,
+  agentReplyRequestSchema,
+  agentReplyResponseSchema,
+  completeTaskRequestSchema,
+  currentTaskResponseSchema,
+  emptyResponseSchema,
+  exchangeGithubOidcRequestSchema,
+  exchangeGithubOidcResponseSchema,
+} from '../models/agent.model.ts';
+
+// The agent plane: called by a running worker, authenticated by a task token scoped to one task.
+export const agentContract = {
+  exchangeGithubOidc: oc
+    .route({
+      method: 'POST',
+      path: '/agent/v1/auth/github-oidc',
+      summary: 'Trade a GitHub Actions identity for a task token',
+    })
+    .input(exchangeGithubOidcRequestSchema)
+    .output(exchangeGithubOidcResponseSchema),
+  currentTask: oc
+    .route({
+      method: 'GET',
+      path: '/agent/v1/task',
+      summary: 'The task this token runs, with everything needed to run it',
+    })
+    .output(currentTaskResponseSchema),
+  reply: oc
+    .route({ method: 'POST', path: '/agent/v1/task/replies', summary: "Post the agent's reply to the task's thread" })
+    .input(agentReplyRequestSchema)
+    .output(agentReplyResponseSchema),
+  replies: oc
+    .route({ method: 'GET', path: '/agent/v1/task/replies', summary: 'How many replies this task has posted' })
+    .output(agentRepliesResponseSchema),
+  logs: oc
+    .route({ method: 'POST', path: '/agent/v1/task/logs', summary: "Append agent events to the task's log" })
+    .input(agentLogsRequestSchema)
+    .output(emptyResponseSchema),
+  complete: oc
+    .route({ method: 'POST', path: '/agent/v1/task/complete', summary: 'Finish the task and release its thread' })
+    .input(completeTaskRequestSchema)
+    .output(emptyResponseSchema),
+};
+
+export type AgentContract = typeof agentContract;

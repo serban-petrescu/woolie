@@ -16,9 +16,11 @@ export const githubWorkerSecretSchema = z.object({
   ref: z.string(),
 });
 
-export const truefoundrySecretSchema = z.object({
+// The model gateway and the model each tier runs on are part of a deployment, not of the code.
+export const modelGatewaySecretSchema = z.object({
   apiKey: z.string().min(1),
   baseUrl: z.url(),
+  smartModel: z.string().min(1),
 });
 
 export const taskTokenSecretSchema = z.object({
@@ -27,5 +29,5 @@ export const taskTokenSecretSchema = z.object({
 
 export type GithubAppSecret = z.infer<typeof githubAppSecretSchema>;
 export type GithubWorkerSecret = z.infer<typeof githubWorkerSecretSchema>;
-export type TruefoundrySecret = z.infer<typeof truefoundrySecretSchema>;
+export type ModelGatewaySecret = z.infer<typeof modelGatewaySecretSchema>;
 export type TaskTokenSecret = z.infer<typeof taskTokenSecretSchema>;

@@ -15,7 +15,10 @@
   "dependencies": {
     "@aws-lambda-powertools/logger": "catalog:",
     "@aws-lambda-powertools/parameters": "catalog:",
+    "@aws-sdk/client-cloudwatch-logs": "catalog:",
+    "@aws-sdk/client-s3": "catalog:",
     "@aws-sdk/client-ssm": "catalog:",
+    "@aws-sdk/s3-request-presigner": "catalog:",
     "@aws/aurora-dsql-node-postgres-connector": "catalog:",
     "@hono/aws-lambda": "catalog:",
     "@orpc/openapi": "catalog:",
@@ -25,6 +28,7 @@
     "drizzle-orm": "catalog:",
     "drizzle-zod": "catalog:",
     "hono": "catalog:",
+    "jose": "catalog:",
     "pg": "catalog:",
     "zod": "catalog:"
   },

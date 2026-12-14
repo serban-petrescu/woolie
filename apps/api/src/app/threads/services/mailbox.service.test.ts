@@ -39,7 +39,17 @@ const pendingMessage: Message = {
 };
 
 function taskFor(id: string): Task {
-  return { id, threadId: thread.id, status: 'queued', errorText: null, createdAt: NOW, finishedAt: null };
+  return {
+    id,
+    threadId: thread.id,
+    status: 'queued',
+    errorText: null,
+    providerRunId: null,
+    startedAt: null,
+    sessionKey: null,
+    createdAt: NOW,
+    finishedAt: null,
+  };
 }
 
 function createFakes() {
@@ -59,11 +69,17 @@ function createFakes() {
     listByThread: vi.fn<MessageRepositoryPort['listByThread']>(),
     listPending: vi.fn<MessageRepositoryPort['listPending']>().mockResolvedValue([pendingMessage]),
     claimForTask: vi.fn<MessageRepositoryPort['claimForTask']>().mockResolvedValue(),
+    listClaimedBy: vi.fn<MessageRepositoryPort['listClaimedBy']>(),
+    countAuthoredBy: vi.fn<MessageRepositoryPort['countAuthoredBy']>(),
   } satisfies MessageRepositoryPort;
   const tasks = {
     insert: vi.fn<TaskRepositoryPort['insert']>().mockImplementation((task) => Promise.resolve(taskFor(task.id))),
     findById: vi.fn<TaskRepositoryPort['findById']>().mockResolvedValue(taskFor(TASK_ID)),
     finish: vi.fn<TaskRepositoryPort['finish']>().mockResolvedValue(),
+    recordProviderRun: vi.fn<TaskRepositoryPort['recordProviderRun']>(),
+    claimStart: vi.fn<TaskRepositoryPort['claimStart']>(),
+    recordSession: vi.fn<TaskRepositoryPort['recordSession']>(),
+    findLatestSessionKey: vi.fn<TaskRepositoryPort['findLatestSessionKey']>(),
   } satisfies TaskRepositoryPort;
   const repositories: MailboxRepositories = { threads, messages, tasks };
   const unitOfWork: MailboxUnitOfWork = { run: (work) => work(repositories) };

@@ -1,0 +1,51 @@
+name: woolie-worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      task_id:
+        description: The Woolie task this run executes
+        required: true
+
+# The OIDC token proves to the API that this exact run was dispatched for the task. The job declares
+# no environment, so its token can never assume the AWS deploy role.
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: woolie-worker-${{ inputs.task_id }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: repo
+          fetch-depth: 0
+          # The agent pushes with the App token the API issues; the workflow's own token must not linger in git config.
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: repo/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: repo/.nvmrc
+          cache: pnpm
+          cache-dependency-path: repo/pnpm-lock.yaml
+      - working-directory: repo
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @woolie/worker build
+          echo "$PWD/apps/worker/dist" >> "$GITHUB_PATH"
+          ln -sf "$PWD/apps/worker/dist/wai.mjs" "$PWD/apps/worker/dist/wai"
+      - working-directory: repo
+        env:
+          WOOLIE_API_URL: ${{ secrets.WOOLIE_API_URL }}
+          WOOLIE_ENV: ${{ vars.WOOLIE_ENV }}
+          WOOLIE_TASK_ID: ${{ inputs.task_id }}
+          WOOLIE_WORKDIR: ${{ github.workspace }}/repo
+        run: node apps/worker/src/launcher.ts

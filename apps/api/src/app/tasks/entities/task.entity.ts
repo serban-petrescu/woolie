@@ -15,6 +15,12 @@ export const tasksTable = woolieSchema.table(
       .references(() => threadsTable.id),
     status: text('status').$type<TaskStatus>().notNull().default('queued'),
     errorText: text('error_text'),
+    // The GitHub Actions run this task was dispatched as; the worker must prove it is that run.
+    providerRunId: text('provider_run_id'),
+    // Set when the worker exchanges its identity for a task token; a second exchange is refused.
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    // The agent session snapshot this turn wrote; the next turn on the thread resumes from it.
+    sessionKey: text('session_key'),
     createdAt: createdAtColumn(),
     finishedAt: timestamp('finished_at', { withTimezone: true }),
   },
