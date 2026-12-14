@@ -28,7 +28,13 @@ export const currentTaskResponseSchema = z.object({
   owesReply: z.boolean(),
   session: z.object({ downloadUrl: z.url().nullable(), uploadUrl: z.url(), uploadKey: z.string() }),
   model: modelTierSchema,
-  github: z.object({ token: z.string(), repository: z.string() }),
+  github: z.object({
+    token: z.string(),
+    repository: z.string(),
+    // The App's bot identity, so the agent's commits are attributed to Woolie, not to a person.
+    commitName: z.string(),
+    commitEmail: z.string(),
+  }),
 });
 
 export const agentReplyRequestSchema = z.object({

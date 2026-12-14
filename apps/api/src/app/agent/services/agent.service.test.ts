@@ -23,6 +23,7 @@ const WORKER = {
   installationId: '7',
   workflow: 'woolie-worker.yml',
   ref: 'main',
+  bot: { slug: 'woolie-dev', botUserId: '99' },
 };
 const VALID_CLAIMS: GithubOidcClaims = {
   repository_id: '42',
