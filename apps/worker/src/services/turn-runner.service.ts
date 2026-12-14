@@ -1,4 +1,5 @@
-import { existsSync } from 'node:fs';
+import type { CurrentTaskResponse } from '@woolie/shared/api/agent/models/agent.model';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { REPLY_REPROMPT_ATTEMPTS } from '../constants/reply.constant.ts';
@@ -12,12 +13,14 @@ import { downloadSession, uploadSession } from './session-transfer.service.ts';
 
 export interface TurnRunnerOptions {
   client: AgentApiClient;
+  current: CurrentTaskResponse;
   workdir: string;
   agentDir: string;
   skillsDir: string;
 }
 
 // One turn: restore the session, prompt Pi with the batch, enforce the reply, save the session, complete.
+// Every failure after the task token exists completes the task as failed, so a thread is never left busy.
 export class TurnRunnerService {
   private readonly options: TurnRunnerOptions;
 
@@ -26,15 +29,14 @@ export class TurnRunnerService {
   }
 
   async run(): Promise<void> {
-    const { client } = this.options;
-    const current = await client.currentTask();
-    const sessionFile = join(this.options.agentDir, 'session.jsonl');
-    await downloadSession(current.session.downloadUrl, sessionFile);
-
+    const { client, current } = this.options;
     const logs = new AgentLogBufferService(client);
     const pi = new PiHostService();
     logs.start();
     try {
+      mkdirSync(this.options.agentDir, { recursive: true });
+      const sessionFile = join(this.options.agentDir, 'session.jsonl');
+      await downloadSession(current.session.downloadUrl, sessionFile);
       const session = await pi.start({
         workdir: this.options.workdir,
         agentDir: this.options.agentDir,
@@ -50,14 +52,12 @@ export class TurnRunnerService {
         await this.enforceReply(session);
       }
       pi.dispose();
-      if (existsSync(sessionFile)) {
+      const saved = existsSync(sessionFile);
+      if (saved) {
         await uploadSession(current.session.uploadUrl, sessionFile);
       }
       await logs.stop();
-      await client.complete({
-        status: 'succeeded',
-        sessionKey: existsSync(sessionFile) ? current.session.uploadKey : undefined,
-      });
+      await client.complete({ status: 'succeeded', sessionKey: saved ? current.session.uploadKey : undefined });
     } catch (error) {
       pi.dispose();
       await logs.stop();
