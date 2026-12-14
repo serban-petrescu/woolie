@@ -77,4 +77,12 @@ describe('AppStack', () => {
     const ssmRead = statements.find((statement) => JSON.stringify(statement.Action).includes('ssm:GetParameter'));
     expect(JSON.stringify(ssmRead?.Resource)).toContain(':parameter/woolie/dev/*');
   });
+
+  it('migrates the database before the API code changes', () => {
+    const trigger = Object.keys(dev.findResources('Custom::Trigger'))[0] ?? '';
+    const apiFunction = Object.entries(dev.findResources('AWS::Lambda::Function')).find(([logicalId]) =>
+      logicalId.startsWith('ApiHandlerFunction'),
+    );
+    expect(apiFunction?.[1].DependsOn).toContain(trigger);
+  });
 });

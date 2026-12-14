@@ -28,7 +28,7 @@ export class AppStack extends Stack {
     const database = new Database(this, 'Database', { persistent: config.persistent, appRole: apiRole });
     new Storage(this, 'Storage', { persistent: config.persistent });
     new SecretsAccess(this, 'SecretsAccess', { envName: config.envName, readers: [apiRole] });
-    new Api(this, 'Api', {
+    const api = new Api(this, 'Api', {
       envName: config.envName,
       role: apiRole,
       userPool: props.userPool,
@@ -36,5 +36,7 @@ export class AppStack extends Stack {
       databaseEndpoint: database.endpoint,
       databaseUser: APP_DATABASE_ROLE,
     });
+    // New API code must never run against a schema it does not know yet.
+    database.migration.executeBefore(api.handler);
   }
 }
