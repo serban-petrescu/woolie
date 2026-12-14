@@ -14,12 +14,6 @@ import {
 import type { MigrationDialect, MigrationResult } from '../../app/common/models/migration.model.ts';
 import { EnvironmentService } from '../../app/common/services/environment.service.ts';
 import { databaseOptionsFromEnvironment } from '../../app/common/utils/database-options.util.ts';
-import { SpaceRepository } from '../../app/spaces/repositories/space.repository.ts';
-import { SpaceService } from '../../app/spaces/services/space.service.ts';
-
-export interface MigrationOutcome extends MigrationResult {
-  seededSpaces: number;
-}
 
 export class MigrationContainer {
   private readonly environment: EnvironmentService<MigrationEnvironment>;
@@ -30,11 +24,10 @@ export class MigrationContainer {
     this.db = db;
   }
 
-  async migrate(): Promise<MigrationOutcome> {
+  async migrate(): Promise<MigrationResult> {
     const result = await new MigrationRunnerService(this.db, this.dialect()).run(ALL_MIGRATIONS);
     await this.grantAppRole();
-    const seededSpaces = await new SpaceService(new SpaceRepository(this.db)).ensureDefaults();
-    return { ...result, seededSpaces };
+    return result;
   }
 
   private dialect(): MigrationDialect {
@@ -51,7 +44,7 @@ export class MigrationContainer {
   }
 }
 
-export async function runMigrationsFromEnvironment(): Promise<MigrationOutcome> {
+export async function runMigrationsFromEnvironment(): Promise<MigrationResult> {
   const environment = new EnvironmentService(migrationEnvironmentSchema);
   const connection = new DatabaseConnectionService(databaseOptionsFromEnvironment(environment));
   try {

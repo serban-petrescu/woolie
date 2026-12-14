@@ -12,20 +12,20 @@ export function toThreadResponse(thread: Thread): ThreadResponse {
   return {
     id: thread.id,
     spaceId: thread.spaceId,
+    ownerUserId: thread.ownerUserId,
     title: thread.title,
     busy: thread.activeTaskId !== null,
     createdAt: thread.createdAt.toISOString(),
-    updatedAt: thread.updatedAt.toISOString(),
+    lastActivityAt: thread.lastActivityAt.toISOString(),
   };
 }
 
 export function toMessageResponse(message: Message): MessageResponse {
   return {
     id: message.id,
-    role: message.role,
+    authorKind: message.authorKind,
     authorUserId: message.authorUserId,
     bodyText: message.bodyText,
-    taskId: message.taskId,
     createdAt: message.createdAt.toISOString(),
   };
 }

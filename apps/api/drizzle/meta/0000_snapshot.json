@@ -1,11 +1,11 @@
 {
-  "id": "0dd89119-b28d-494e-aa91-fb61977080ab",
+  "id": "247298b4-6c7f-4554-b639-ad2e1742e64c",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "woolie.messages": {
-      "name": "messages",
+    "woolie.core_messages": {
+      "name": "core_messages",
       "schema": "woolie",
       "columns": {
         "id": {
@@ -20,8 +20,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "role": {
-          "name": "role",
+        "author_kind": {
+          "name": "author_kind",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -32,42 +32,27 @@
           "primaryKey": false,
           "notNull": false
         },
+        "author_task_id": {
+          "name": "author_task_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_channel": {
+          "name": "source_channel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "body_text": {
           "name": "body_text",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
-          "default": "''"
+          "notNull": true
         },
-        "body_s3_key": {
-          "name": "body_s3_key",
+        "claimed_by_task_id": {
+          "name": "claimed_by_task_id",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "meta_json": {
-          "name": "meta_json",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
-        "task_id": {
-          "name": "task_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deliver_at": {
-          "name": "deliver_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "acked_at": {
-          "name": "acked_at",
-          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -80,8 +65,8 @@
         }
       },
       "indexes": {
-        "messages_pending_mailbox_idx": {
-          "name": "messages_pending_mailbox_idx",
+        "core_messages_pending_idx": {
+          "name": "core_messages_pending_idx",
           "columns": [
             {
               "expression": "thread_id",
@@ -90,20 +75,20 @@
               "nulls": "last"
             },
             {
-              "expression": "deliver_at",
+              "expression": "created_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
           "isUnique": false,
-          "where": "\"woolie\".\"messages\".\"task_id\" IS NULL AND \"woolie\".\"messages\".\"acked_at\" IS NULL",
+          "where": "\"woolie\".\"core_messages\".\"claimed_by_task_id\" IS NULL AND \"woolie\".\"core_messages\".\"author_kind\" <> 'agent'",
           "concurrently": false,
           "method": "btree",
           "with": {}
         },
-        "messages_thread_created_idx": {
-          "name": "messages_thread_created_idx",
+        "core_messages_thread_created_idx": {
+          "name": "core_messages_thread_created_idx",
           "columns": [
             {
               "expression": "thread_id",
@@ -125,10 +110,10 @@
         }
       },
       "foreignKeys": {
-        "messages_thread_id_threads_id_fk": {
-          "name": "messages_thread_id_threads_id_fk",
-          "tableFrom": "messages",
-          "tableTo": "threads",
+        "core_messages_thread_id_core_threads_id_fk": {
+          "name": "core_messages_thread_id_core_threads_id_fk",
+          "tableFrom": "core_messages",
+          "tableTo": "core_threads",
           "schemaTo": "woolie",
           "columnsFrom": [
             "thread_id"
@@ -139,10 +124,10 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "messages_author_user_id_users_id_fk": {
-          "name": "messages_author_user_id_users_id_fk",
-          "tableFrom": "messages",
-          "tableTo": "users",
+        "core_messages_author_user_id_core_users_id_fk": {
+          "name": "core_messages_author_user_id_core_users_id_fk",
+          "tableFrom": "core_messages",
+          "tableTo": "core_users",
           "schemaTo": "woolie",
           "columnsFrom": [
             "author_user_id"
@@ -157,17 +142,44 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "core_messages_author_kind_check": {
+          "name": "core_messages_author_kind_check",
+          "value": "\"woolie\".\"core_messages\".\"author_kind\" IN ('human', 'agent', 'system')"
+        },
+        "core_messages_source_channel_check": {
+          "name": "core_messages_source_channel_check",
+          "value": "\"woolie\".\"core_messages\".\"source_channel\" IS NULL OR \"woolie\".\"core_messages\".\"source_channel\" IN ('cli')"
+        },
+        "core_messages_author_check": {
+          "name": "core_messages_author_check",
+          "value": "(\"woolie\".\"core_messages\".\"author_kind\" = 'human' AND \"woolie\".\"core_messages\".\"author_user_id\" IS NOT NULL AND \"woolie\".\"core_messages\".\"author_task_id\" IS NULL)\n        OR (\"woolie\".\"core_messages\".\"author_kind\" = 'agent' AND \"woolie\".\"core_messages\".\"author_user_id\" IS NULL AND \"woolie\".\"core_messages\".\"author_task_id\" IS NOT NULL)\n        OR (\"woolie\".\"core_messages\".\"author_kind\" = 'system' AND \"woolie\".\"core_messages\".\"author_user_id\" IS NULL)"
+        },
+        "core_messages_channel_check": {
+          "name": "core_messages_channel_check",
+          "value": "(\"woolie\".\"core_messages\".\"author_kind\" = 'human') = (\"woolie\".\"core_messages\".\"source_channel\" IS NOT NULL)"
+        },
+        "core_messages_claim_check": {
+          "name": "core_messages_claim_check",
+          "value": "\"woolie\".\"core_messages\".\"claimed_by_task_id\" IS NULL OR \"woolie\".\"core_messages\".\"author_kind\" <> 'agent'"
+        }
+      },
       "isRLSEnabled": false
     },
-    "woolie.spaces": {
-      "name": "spaces",
+    "woolie.core_spaces": {
+      "name": "core_spaces",
       "schema": "woolie",
       "columns": {
         "id": {
           "name": "id",
           "type": "text",
           "primaryKey": true,
+          "notNull": true
+        },
+        "owner_user_id": {
+          "name": "owner_user_id",
+          "type": "text",
+          "primaryKey": false,
           "notNull": true
         },
         "slug": {
@@ -195,18 +207,11 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
         }
       },
       "indexes": {
-        "spaces_slug_uidx": {
-          "name": "spaces_slug_uidx",
+        "core_spaces_slug_uidx": {
+          "name": "core_spaces_slug_uidx",
           "columns": [
             {
               "expression": "slug",
@@ -221,15 +226,123 @@
           "with": {}
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "core_spaces_owner_user_id_core_users_id_fk": {
+          "name": "core_spaces_owner_user_id_core_users_id_fk",
+          "tableFrom": "core_spaces",
+          "tableTo": "core_users",
+          "schemaTo": "woolie",
+          "columnsFrom": [
+            "owner_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "woolie.threads": {
-      "name": "threads",
+    "woolie.core_tasks": {
+      "name": "core_tasks",
+      "schema": "woolie",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "thread_id": {
+          "name": "thread_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'queued'"
+        },
+        "error_text": {
+          "name": "error_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "finished_at": {
+          "name": "finished_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "core_tasks_thread_created_idx": {
+          "name": "core_tasks_thread_created_idx",
+          "columns": [
+            {
+              "expression": "thread_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "core_tasks_thread_id_core_threads_id_fk": {
+          "name": "core_tasks_thread_id_core_threads_id_fk",
+          "tableFrom": "core_tasks",
+          "tableTo": "core_threads",
+          "schemaTo": "woolie",
+          "columnsFrom": [
+            "thread_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "core_tasks_status_check": {
+          "name": "core_tasks_status_check",
+          "value": "\"woolie\".\"core_tasks\".\"status\" IN ('queued', 'running', 'succeeded', 'failed')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "woolie.core_threads": {
+      "name": "core_threads",
       "schema": "woolie",
       "columns": {
         "id": {
@@ -256,17 +369,11 @@
           "primaryKey": false,
           "notNull": false
         },
-        "thread_type": {
-          "name": "thread_type",
+        "origin_channel": {
+          "name": "origin_channel",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
-        },
-        "unit_ref": {
-          "name": "unit_ref",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "title": {
           "name": "title",
@@ -274,32 +381,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "''"
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'idle'"
-        },
-        "dedup_key": {
-          "name": "dedup_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "session_s3_key": {
-          "name": "session_s3_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "session_generation": {
-          "name": "session_generation",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
         },
         "active_task_id": {
           "name": "active_task_id",
@@ -314,8 +395,8 @@
           "notNull": true,
           "default": "now()"
         },
-        "updated_at": {
-          "name": "updated_at",
+        "last_activity_at": {
+          "name": "last_activity_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
@@ -323,39 +404,17 @@
         }
       },
       "indexes": {
-        "threads_space_dedup_uidx": {
-          "name": "threads_space_dedup_uidx",
+        "core_threads_owner_activity_idx": {
+          "name": "core_threads_owner_activity_idx",
           "columns": [
             {
-              "expression": "space_id",
+              "expression": "owner_user_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             },
             {
-              "expression": "dedup_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"woolie\".\"threads\".\"dedup_key\" IS NOT NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "threads_space_updated_idx": {
-          "name": "threads_space_updated_idx",
-          "columns": [
-            {
-              "expression": "space_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "updated_at",
+              "expression": "last_activity_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -368,10 +427,10 @@
         }
       },
       "foreignKeys": {
-        "threads_space_id_spaces_id_fk": {
-          "name": "threads_space_id_spaces_id_fk",
-          "tableFrom": "threads",
-          "tableTo": "spaces",
+        "core_threads_space_id_core_spaces_id_fk": {
+          "name": "core_threads_space_id_core_spaces_id_fk",
+          "tableFrom": "core_threads",
+          "tableTo": "core_spaces",
           "schemaTo": "woolie",
           "columnsFrom": [
             "space_id"
@@ -382,27 +441,13 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "threads_owner_user_id_users_id_fk": {
-          "name": "threads_owner_user_id_users_id_fk",
-          "tableFrom": "threads",
-          "tableTo": "users",
+        "core_threads_owner_user_id_core_users_id_fk": {
+          "name": "core_threads_owner_user_id_core_users_id_fk",
+          "tableFrom": "core_threads",
+          "tableTo": "core_users",
           "schemaTo": "woolie",
           "columnsFrom": [
             "owner_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "threads_parent_thread_id_threads_id_fk": {
-          "name": "threads_parent_thread_id_threads_id_fk",
-          "tableFrom": "threads",
-          "tableTo": "threads",
-          "schemaTo": "woolie",
-          "columnsFrom": [
-            "parent_thread_id"
           ],
           "columnsTo": [
             "id"
@@ -414,23 +459,22 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "core_threads_origin_channel_check": {
+          "name": "core_threads_origin_channel_check",
+          "value": "\"woolie\".\"core_threads\".\"origin_channel\" IN ('cli')"
+        }
+      },
       "isRLSEnabled": false
     },
-    "woolie.users": {
-      "name": "users",
+    "woolie.core_user_pii": {
+      "name": "core_user_pii",
       "schema": "woolie",
       "columns": {
-        "id": {
-          "name": "id",
+        "user_id": {
+          "name": "user_id",
           "type": "text",
           "primaryKey": true,
-          "notNull": true
-        },
-        "cognito_sub": {
-          "name": "cognito_sub",
-          "type": "text",
-          "primaryKey": false,
           "notNull": true
         },
         "email": {
@@ -445,28 +489,14 @@
           "primaryKey": false,
           "notNull": true,
           "default": "''"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
         }
       },
       "indexes": {
-        "users_cognito_sub_uidx": {
-          "name": "users_cognito_sub_uidx",
+        "core_user_pii_email_uidx": {
+          "name": "core_user_pii_email_uidx",
           "columns": [
             {
-              "expression": "cognito_sub",
+              "expression": "email",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -476,12 +506,60 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        }
+      },
+      "foreignKeys": {
+        "core_user_pii_user_id_core_users_id_fk": {
+          "name": "core_user_pii_user_id_core_users_id_fk",
+          "tableFrom": "core_user_pii",
+          "tableTo": "core_users",
+          "schemaTo": "woolie",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "woolie.core_users": {
+      "name": "core_users",
+      "schema": "woolie",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
         },
-        "users_email_uidx": {
-          "name": "users_email_uidx",
+        "cognito_sub": {
+          "name": "cognito_sub",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "core_users_cognito_sub_uidx": {
+          "name": "core_users_cognito_sub_uidx",
           "columns": [
             {
-              "expression": "email",
+              "expression": "cognito_sub",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

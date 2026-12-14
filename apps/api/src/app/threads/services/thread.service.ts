@@ -9,15 +9,23 @@ import type { NewThreadRequest, ReplyRequest, ThreadWithMessages } from '../mode
 import type { Thread } from '../models/thread.model.ts';
 import type { MailboxService } from './mailbox.service.ts';
 
+// Every household member sees every thread and may write to it; the creator owns it and is accountable for it.
 export class ThreadService {
   private readonly unitOfWork: MailboxUnitOfWork;
   private readonly mailbox: MailboxService;
   private readonly spaces: SpaceService;
+  private readonly now: () => Date;
 
-  constructor(unitOfWork: MailboxUnitOfWork, mailbox: MailboxService, spaces: SpaceService) {
+  constructor(
+    unitOfWork: MailboxUnitOfWork,
+    mailbox: MailboxService,
+    spaces: SpaceService,
+    now: () => Date = () => new Date(),
+  ) {
     this.unitOfWork = unitOfWork;
     this.mailbox = mailbox;
     this.spaces = spaces;
+    this.now = now;
   }
 
   async create(request: NewThreadRequest): Promise<ThreadWithMessages> {
@@ -26,14 +34,16 @@ export class ThreadService {
       const thread = await threads.insert({
         id: newRootThreadId(),
         spaceId: space.id,
-        ownerUserId: request.ownerUserId,
+        ownerUserId: request.authorUserId,
+        originChannel: request.channel,
         title: request.title,
       });
       const message = await messages.insert({
         id: newId('message'),
         threadId: thread.id,
-        role: 'user',
-        authorUserId: request.ownerUserId,
+        authorKind: 'human',
+        authorUserId: request.authorUserId,
+        sourceChannel: request.channel,
         bodyText: request.bodyText,
       });
       return { thread, messages: [message] };
@@ -43,38 +53,38 @@ export class ThreadService {
   }
 
   async reply(request: ReplyRequest): Promise<Message> {
-    await this.getOwned(request.threadId, request.authorUserId);
+    await this.get(request.threadId);
     const message = await this.unitOfWork.run(async ({ threads, messages }) => {
       const inserted = await messages.insert({
         id: newId('message'),
         threadId: request.threadId,
-        role: 'user',
+        authorKind: 'human',
         authorUserId: request.authorUserId,
+        sourceChannel: request.channel,
         bodyText: request.bodyText,
       });
-      await threads.touch(request.threadId);
+      await threads.recordActivity(request.threadId, this.now());
       return inserted;
     });
     await this.mailbox.step(request.threadId);
     return message;
   }
 
-  listForOwner(ownerUserId: string): Promise<Thread[]> {
-    return this.unitOfWork.run(({ threads }) => threads.listByOwner(ownerUserId, THREAD_LIST_LIMIT));
+  listRecent(): Promise<Thread[]> {
+    return this.unitOfWork.run(({ threads }) => threads.listRecent(THREAD_LIST_LIMIT));
   }
 
-  async show(threadId: string, ownerUserId: string): Promise<ThreadWithMessages> {
-    const thread = await this.getOwned(threadId, ownerUserId);
+  async show(threadId: string): Promise<ThreadWithMessages> {
+    const thread = await this.get(threadId);
     const messages = await this.unitOfWork.run(({ messages: repository }) =>
       repository.listByThread(threadId, THREAD_MESSAGES_LIMIT),
     );
     return { thread, messages };
   }
 
-  // A thread someone else owns is reported as missing so its existence is not disclosed.
-  private async getOwned(threadId: string, ownerUserId: string): Promise<Thread> {
+  private async get(threadId: string): Promise<Thread> {
     const thread = await this.unitOfWork.run(({ threads }) => threads.findById(threadId));
-    if (thread?.ownerUserId !== ownerUserId) {
+    if (!thread) {
       throw new NotFoundError(`thread ${threadId} does not exist`);
     }
     return thread;

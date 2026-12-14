@@ -9,7 +9,7 @@ import type { CompletionOutcome, StepOutcome, TaskCompletion } from '../models/m
 
 const logger = getAppLogger('mailbox');
 
-// One mailbox per thread. `step` is the only place a turn starts: it claims every due message
+// One mailbox per thread. `step` is the only place a turn starts: it claims every pending message
 // into a new task when the thread is idle, then dispatches the runtime after the claim commits.
 export class MailboxService {
   private readonly unitOfWork: MailboxUnitOfWork;
@@ -42,23 +42,22 @@ export class MailboxService {
       }
       const finishedAt = this.now();
       await tasks.finish(task.id, completion.status, finishedAt, completion.errorText);
-      await messages.acknowledgeTask(task.id, finishedAt);
+      await threads.recordActivity(task.threadId, finishedAt);
       if (completion.status === 'failed') {
+        // Born claimed by the failed task, so the notice informs the human without waking the thread again.
         await messages.insert({
           id: newId('message'),
           threadId: task.threadId,
-          role: 'system',
+          authorKind: 'system',
           bodyText: FAILED_TURN_NOTICE,
-          taskId: task.id,
-          ackedAt: finishedAt,
+          claimedByTaskId: task.id,
         });
       }
       return { kind: 'completed', threadId: task.threadId };
     });
 
     if (outcome.kind === 'completed') {
-      // Messages that arrived during the turn start the next one immediately. A failed turn has
-      // already acknowledged its batch, so this never re-dispatches the messages that just failed.
+      // Messages that arrived during the turn start the next one immediately.
       await this.step(outcome.threadId);
     }
     return outcome;
@@ -73,16 +72,11 @@ export class MailboxService {
       if (thread.activeTaskId) {
         return { kind: 'busy', activeTaskId: thread.activeTaskId };
       }
-      const batch = await messages.listPending(threadId, this.now());
+      const batch = await messages.listPending(threadId);
       if (batch.length === 0) {
         return { kind: 'idle' };
       }
-      const task = await tasks.insert({
-        id: newId('task'),
-        threadId,
-        spaceId: thread.spaceId,
-        runtime: 'github_actions',
-      });
+      const task = await tasks.insert({ id: newId('task'), threadId });
       await messages.claimForTask(
         batch.map((message) => message.id),
         task.id,
@@ -94,8 +88,7 @@ export class MailboxService {
 
   private async dispatch(task: Task): Promise<void> {
     try {
-      const { providerRunRef } = await this.dispatcher.dispatch(task);
-      await this.unitOfWork.run(({ tasks }) => tasks.setProviderRunRef(task.id, providerRunRef));
+      await this.dispatcher.dispatch(task);
     } catch (error) {
       logger.error('task dispatch failed', {
         taskId: task.id,
