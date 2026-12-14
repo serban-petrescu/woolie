@@ -5,6 +5,7 @@ import { Construct } from 'constructs';
 import { join } from 'node:path';
 
 import { API_ENTRYPOINTS_DIR, LOCKFILE_PATH, REPO_ROOT } from '../constants/paths.constant.ts';
+import { normalizeSourceMapCommand } from '../utils/source-map-command.util.ts';
 
 export interface WoolieFunctionProps {
   // File name under apps/api/src/entrypoints, e.g. `api-handler.lambda.ts`.
@@ -38,7 +39,7 @@ export class WoolieFunction extends Construct {
       timeout: props.timeout ?? Duration.seconds(30),
       role: props.role,
       logGroup,
-      environment: { ...props.environment, POWERTOOLS_LOG_LEVEL: 'INFO' },
+      environment: { ...props.environment, POWERTOOLS_LOG_LEVEL: 'INFO', NODE_OPTIONS: '--enable-source-maps' },
       bundling: {
         format: OutputFormat.ESM,
         target: 'node26',
@@ -46,6 +47,13 @@ export class WoolieFunction extends Construct {
         sourceMap: true,
         // ESM output still needs require() for CommonJS dependencies that call it at runtime.
         banner: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
+        // esbuild writes map paths relative to the output directory and has no option to change that
+        // (sourceRoot and sourcesContent leave them as they are), so a script rewrites them repository-relative.
+        commandHooks: {
+          beforeBundling: () => [],
+          beforeInstall: () => [],
+          afterBundling: (inputDir, outputDir) => [normalizeSourceMapCommand(inputDir, outputDir)],
+        },
       },
     });
   }
