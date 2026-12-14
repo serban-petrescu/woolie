@@ -4,9 +4,10 @@ import { toLoggableError } from '../../common/utils/error-log.util.ts';
 import { getAppLogger } from '../../common/utils/logger.util.ts';
 import type { TaskDispatcher } from '../../tasks/models/task-dispatcher.model.ts';
 import type { Task } from '../../tasks/models/task.model.ts';
-import { DISPATCH_FAILED_ERROR, FAILED_TURN_NOTICE } from '../constants/mailbox.constant.ts';
-import type { MailboxUnitOfWork } from '../models/mailbox-unit-of-work.model.ts';
+import { ABANDONED_TASK_ERROR, DISPATCH_FAILED_ERROR, FAILED_TURN_NOTICE } from '../constants/mailbox.constant.ts';
+import type { MailboxRepositories, MailboxUnitOfWork } from '../models/mailbox-unit-of-work.model.ts';
 import type { CompletionOutcome, StepOutcome, TaskCompletion } from '../models/mailbox.model.ts';
+import { isTaskAbandoned } from '../utils/abandoned-task.util.ts';
 
 const logger = getAppLogger('mailbox');
 
@@ -25,6 +26,9 @@ export class MailboxService {
 
   async step(threadId: string): Promise<StepOutcome> {
     const outcome = await this.claimNextTurn(threadId);
+    if (outcome.recoveredTaskId) {
+      logger.warn('released a thread from an abandoned task', { taskId: outcome.recoveredTaskId, threadId });
+    }
     if (outcome.kind === 'started') {
       await this.dispatch(outcome.task);
     }
@@ -41,19 +45,7 @@ export class MailboxService {
       if (!(await threads.releaseActiveTask(task.threadId, task.id))) {
         return { kind: 'stale' };
       }
-      const finishedAt = this.now();
-      await tasks.finish(task.id, completion.status, finishedAt, completion.errorText);
-      await threads.recordActivity(task.threadId, finishedAt);
-      if (completion.status === 'failed') {
-        // Born claimed by the failed task, so the notice informs the human without waking the thread again.
-        await messages.insert({
-          id: newId('message'),
-          threadId: task.threadId,
-          authorKind: 'system',
-          bodyText: FAILED_TURN_NOTICE,
-          claimedByTaskId: task.id,
-        });
-      }
+      await this.finish({ threads, messages, tasks }, task, completion);
       return { kind: 'completed', threadId: task.threadId };
     });
 
@@ -70,12 +62,16 @@ export class MailboxService {
       if (!thread) {
         return { kind: 'not_found' };
       }
+      let recoveredTaskId: string | undefined;
       if (thread.activeTaskId) {
-        return { kind: 'busy', activeTaskId: thread.activeTaskId };
+        if (!(await this.recoverAbandoned({ threads, messages, tasks }, thread.activeTaskId))) {
+          return { kind: 'busy', activeTaskId: thread.activeTaskId };
+        }
+        recoveredTaskId = thread.activeTaskId;
       }
       const batch = await messages.listPending(threadId);
       if (batch.length === 0) {
-        return { kind: 'idle' };
+        return { kind: 'idle', recoveredTaskId };
       }
       const task = await tasks.insert({ id: newId('task'), threadId });
       await messages.claimForTask(
@@ -83,8 +79,44 @@ export class MailboxService {
         task.id,
       );
       await threads.setActiveTask(threadId, task.id);
-      return { kind: 'started', task, batch };
+      return { kind: 'started', task, batch, recoveredTaskId };
     });
+  }
+
+  // A worker that dies before completing would hold the thread forever. Once the active task is older
+  // than any worker can run, fail it in the claiming transaction so the new message starts a fresh turn.
+  // A late completion from that worker is then rejected as stale by the fenced release.
+  private async recoverAbandoned(repositories: MailboxRepositories, activeTaskId: string): Promise<boolean> {
+    const task = await repositories.tasks.findById(activeTaskId);
+    if (!task || !isTaskAbandoned(task, this.now())) {
+      return false;
+    }
+    if (!(await repositories.threads.releaseActiveTask(task.threadId, task.id))) {
+      return false;
+    }
+    await this.finish(repositories, task, { taskId: task.id, status: 'failed', errorText: ABANDONED_TASK_ERROR });
+    return true;
+  }
+
+  // Assumes the caller already released the thread from `task`.
+  private async finish(
+    { threads, messages, tasks }: MailboxRepositories,
+    task: Task,
+    completion: TaskCompletion,
+  ): Promise<void> {
+    const finishedAt = this.now();
+    await tasks.finish(task.id, completion.status, finishedAt, completion.errorText);
+    await threads.recordActivity(task.threadId, finishedAt);
+    if (completion.status === 'failed') {
+      // Born claimed by the failed task, so the notice informs the human without waking the thread again.
+      await messages.insert({
+        id: newId('message'),
+        threadId: task.threadId,
+        authorKind: 'system',
+        bodyText: FAILED_TURN_NOTICE,
+        claimedByTaskId: task.id,
+      });
+    }
   }
 
   private async dispatch(task: Task): Promise<void> {
