@@ -8,6 +8,7 @@ describe('SpaceService.ensureDefaults', () => {
   it('inserts every default space with a fresh id', async () => {
     const repository = {
       listAll: vi.fn<SpaceRepositoryPort['listAll']>(),
+      findBySlug: vi.fn<SpaceRepositoryPort['findBySlug']>(),
       insertMissingBySlug: vi.fn<SpaceRepositoryPort['insertMissingBySlug']>().mockResolvedValue(2),
     } satisfies SpaceRepositoryPort;
 

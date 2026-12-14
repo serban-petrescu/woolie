@@ -1,5 +1,6 @@
 import { newId } from '@woolie/shared/utils/id.util';
 
+import { NotFoundError } from '../../common/utils/errors.ts';
 import { DEFAULT_SPACES } from '../constants/default-spaces.constant.ts';
 import type { SpaceRepositoryPort } from '../models/space-repository.model.ts';
 import type { Space } from '../models/space.model.ts';
@@ -13,6 +14,14 @@ export class SpaceService {
 
   list(): Promise<Space[]> {
     return this.spaceRepository.listAll();
+  }
+
+  async getBySlug(slug: string): Promise<Space> {
+    const space = await this.spaceRepository.findBySlug(slug);
+    if (!space) {
+      throw new NotFoundError(`space ${slug} does not exist`);
+    }
+    return space;
   }
 
   ensureDefaults(): Promise<number> {
