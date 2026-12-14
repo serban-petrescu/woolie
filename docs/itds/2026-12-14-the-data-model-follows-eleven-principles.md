@@ -18,7 +18,7 @@ Every table, in Woolie and in every product built from this repository, follows 
 
 ## Why
 
-Nex's tables grew to dozens of columns each, many guessed ahead of their feature and several copying facts that then drifted. Woolie can still be wiped, so the shape is set before production holds data. Prefixes keep domains legible as products multiply; the PII split limits how much personal data the agent ever loads; and the accountability chain keeps an autonomous agent's actions attributable.
+A previous agent platform's tables grew to dozens of columns each, many guessed ahead of their feature and several copying facts that then drifted. Woolie can still be wiped, so the shape is set before production holds data. Prefixes keep domains legible as products multiply; the PII split limits how much personal data the agent ever loads; and the accountability chain keeps an autonomous agent's actions attributable.
 
 ## Alternatives
 

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { skillResponseSchema } from '../../lessons/models/lesson.model.ts';
 import { messageResponseSchema } from '../../threads/models/thread.model.ts';
 
 const BODY_MAX_LENGTH = 64_000;
@@ -28,6 +29,8 @@ export const currentTaskResponseSchema = z.object({
   owesReply: z.boolean(),
   session: z.object({ downloadUrl: z.url().nullable(), uploadUrl: z.url(), uploadKey: z.string() }),
   model: modelTierSchema,
+  // Every active skill; the worker installs exactly these and nothing from the checkout.
+  skills: z.array(skillResponseSchema),
   github: z.object({
     token: z.string(),
     repository: z.string(),

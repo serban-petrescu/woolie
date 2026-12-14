@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SecretReader } from '../../common/integrations/aws/secret-config.service.ts';
 import type { GithubAppPort } from '../../common/integrations/github/github-app.service.ts';
 import type { GithubOidcVerifier } from '../../common/integrations/github/github-oidc-verifier.service.ts';
+import type { LessonRepositoryPort } from '../../lessons/models/lesson-repository.model.ts';
+import { LessonService } from '../../lessons/services/lesson.service.ts';
 import type { TaskRepositoryPort } from '../../tasks/models/task-repository.model.ts';
 import type { Task } from '../../tasks/models/task.model.ts';
 import type { MailboxRepositories, MailboxUnitOfWork } from '../../threads/models/mailbox-unit-of-work.model.ts';
@@ -95,6 +97,11 @@ function createFakes() {
     dispatchWorkflow: vi.fn<GithubAppPort['dispatchWorkflow']>(),
   } satisfies GithubAppPort;
   const mailbox = { complete: vi.fn().mockResolvedValue({ kind: 'completed' }) };
+  const lessons = {
+    listActive: vi.fn<LessonRepositoryPort['listActive']>().mockResolvedValue([]),
+    insert: vi.fn<LessonRepositoryPort['insert']>(),
+    deactivate: vi.fn<LessonRepositoryPort['deactivate']>(),
+  } satisfies LessonRepositoryPort;
   const tokens = new TaskTokenService(secrets);
   const service = new AgentService({
     unitOfWork,
@@ -105,6 +112,7 @@ function createFakes() {
     sessions: { urlsFor: vi.fn() },
     logs: { write: vi.fn() },
     secrets,
+    lessons: new LessonService({ run: (work) => work(lessons) }),
     oidcAudience: 'woolie-test',
     now: () => NOW,
   });

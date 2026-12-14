@@ -38,7 +38,6 @@ async function main(): Promise<void> {
     current,
     workdir: env.WOOLIE_WORKDIR,
     agentDir: join(env.WOOLIE_WORKDIR, '..', '.woolie-agent'),
-    skillsDir: join(import.meta.dirname, '..', 'skills'),
   }).run();
   console.log(`woolie: task ${env.WOOLIE_TASK_ID} finished`);
 }

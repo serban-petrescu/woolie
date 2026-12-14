@@ -14,6 +14,10 @@ import {
 import type { MigrationDialect, MigrationResult } from '../../app/common/models/migration.model.ts';
 import { EnvironmentService } from '../../app/common/services/environment.service.ts';
 import { databaseOptionsFromEnvironment } from '../../app/common/utils/database-options.util.ts';
+import { SEED_SKILL_DOCUMENTS } from '../../app/lessons/constants/seed-skill.constant.ts';
+import { DrizzleLessonUnitOfWork } from '../../app/lessons/repositories/lesson-unit-of-work.repository.ts';
+import { LessonService } from '../../app/lessons/services/lesson.service.ts';
+import { parseSeedSkills } from '../../app/lessons/utils/seed-skill.util.ts';
 
 export class MigrationContainer {
   private readonly environment: EnvironmentService<MigrationEnvironment>;
@@ -27,6 +31,8 @@ export class MigrationContainer {
   async migrate(): Promise<MigrationResult> {
     const result = await new MigrationRunnerService(this.db, this.dialect()).run(ALL_MIGRATIONS);
     await this.grantAppRole();
+    // Seeds are data, not schema: synced on every deploy, after the tables they live in exist.
+    await new LessonService(new DrizzleLessonUnitOfWork(this.db)).syncSeedSkills(parseSeedSkills(SEED_SKILL_DOCUMENTS));
     return result;
   }
 

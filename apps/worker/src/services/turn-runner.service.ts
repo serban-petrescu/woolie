@@ -10,13 +10,13 @@ import type { AgentApiClient } from './agent-api-client.service.ts';
 import { AgentLogBufferService } from './agent-log-buffer.service.ts';
 import { PiHostService } from './pi-host.service.ts';
 import { downloadSession, uploadSession } from './session-transfer.service.ts';
+import { installSkills } from './skill-installer.service.ts';
 
 export interface TurnRunnerOptions {
   client: AgentApiClient;
   current: CurrentTaskResponse;
   workdir: string;
   agentDir: string;
-  skillsDir: string;
 }
 
 // One turn: restore the session, prompt Pi with the batch, enforce the reply, save the session, complete.
@@ -36,13 +36,15 @@ export class TurnRunnerService {
     try {
       mkdirSync(this.options.agentDir, { recursive: true });
       const sessionFile = join(this.options.agentDir, 'session.jsonl');
+      const skillsDir = join(this.options.agentDir, 'skills');
+      installSkills(skillsDir, current.skills);
       await downloadSession(current.session.downloadUrl, sessionFile);
       const session = await pi.start({
         workdir: this.options.workdir,
         agentDir: this.options.agentDir,
         sessionFile,
         model: current.model,
-        skillsDir: this.options.skillsDir,
+        skillsDir,
         onEvent: (kind, data) => {
           logs.push(kind, data);
         },

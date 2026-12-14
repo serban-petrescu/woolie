@@ -27,6 +27,11 @@ export function buildAgentOrpcRouter(agentService: AgentService, taskAuthenticat
           uploadKey: current.session.uploadKey,
         },
         model: current.model,
+        skills: current.skills.map((skill) => ({
+          name: skill.name,
+          description: skill.description,
+          body: skill.bodyText,
+        })),
         github: current.github,
       };
     }),

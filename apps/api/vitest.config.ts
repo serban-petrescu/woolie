@@ -1,12 +1,24 @@
-import { defineConfig } from 'vitest/config';
+import { readFileSync } from 'node:fs';
+import { type Plugin, defineConfig } from 'vitest/config';
 
 // Set before any module creates a logger, including the integration global setup.
 process.env.POWERTOOLS_LOG_LEVEL ??= 'SILENT';
 
+// Mirrors esbuild's text loader, which bundles `import x from './a.md' with { type: 'text' }` for the Lambdas.
+const markdownAsText: Plugin = {
+  name: 'markdown-as-text',
+  enforce: 'pre',
+  load(id) {
+    return id.endsWith('.md') ? `export default ${JSON.stringify(readFileSync(id, 'utf8'))};` : undefined;
+  },
+};
+
 export default defineConfig({
+  plugins: [markdownAsText],
   test: {
     projects: [
       {
+        extends: true,
         test: {
           name: 'unit',
           include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
@@ -14,6 +26,7 @@ export default defineConfig({
         },
       },
       {
+        extends: true,
         test: {
           name: 'integration',
           include: ['src/**/*.integration.test.ts'],

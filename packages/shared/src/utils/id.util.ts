@@ -10,8 +10,7 @@ export const ID_PREFIXES = {
   space: 'spc',
   message: 'msg',
   task: 'tsk',
-  decision: 'dec',
-  memory: 'mem',
+  lesson: 'les',
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIXES;

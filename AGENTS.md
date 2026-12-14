@@ -22,6 +22,8 @@ Backend code lives in `apps/api/src/app/<module>/`, one folder per module, with 
 
 The data model follows [the eleven principles](docs/itds/2026-12-14-the-data-model-follows-eleven-principles.md): module-prefixed tables (`core_`, `eng_`, ...), personal data only in `*_pii` tables, opaque ids with relationships as their own columns, no column before its feature, and `CHECK` constraints for allowed values.
 
+Seed skills live in `apps/api/src/app/lessons/seeds/skills/<name>.md`; the migration runner syncs them into the database on every deploy, and the worker loads skills only from there.
+
 API contracts and their request and response schemas live in `packages/shared/src/api/<module>/{contracts,models}`.
 
 Configuration is a Zod environment model parsed once by `EnvironmentService`; nothing reads `process.env` directly. Secrets are fetched from SSM at runtime, never passed as values in environment variables.
