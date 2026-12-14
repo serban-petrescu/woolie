@@ -3,7 +3,7 @@ import type { Router } from '@orpc/server';
 import type { WoolieContract } from '@woolie/shared/api/woolie.contract';
 import type { Hono } from 'hono';
 
-import { API_V1_PREFIX } from '../constants/api-paths.constant.ts';
+import { API_PLANE_PREFIXES } from '../constants/api-paths.constant.ts';
 import type { ApiContext } from './context.ts';
 import { toOrpcError } from './error-mapping.ts';
 
@@ -22,12 +22,14 @@ export function mountOrpc(app: Hono, router: WoolieRouter): void {
       },
     ],
   });
-  app.use(`${API_V1_PREFIX}/*`, async (c, next) => {
-    const { matched, response } = await handler.handle(c.req.raw, { context: { headers: c.req.raw.headers } });
-    if (matched) {
-      return response;
-    }
-    await next();
-    return undefined;
-  });
+  for (const prefix of API_PLANE_PREFIXES) {
+    app.use(`${prefix}/*`, async (c, next) => {
+      const { matched, response } = await handler.handle(c.req.raw, { context: { headers: c.req.raw.headers } });
+      if (matched) {
+        return response;
+      }
+      await next();
+      return undefined;
+    });
+  }
 }

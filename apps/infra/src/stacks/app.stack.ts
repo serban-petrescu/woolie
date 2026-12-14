@@ -26,7 +26,7 @@ export class AppStack extends Stack {
     });
 
     const database = new Database(this, 'Database', { persistent: config.persistent, appRole: apiRole });
-    new Storage(this, 'Storage', { persistent: config.persistent });
+    const storage = new Storage(this, 'Storage', { persistent: config.persistent });
     new SecretsAccess(this, 'SecretsAccess', { envName: config.envName, readers: [apiRole] });
     const api = new Api(this, 'Api', {
       envName: config.envName,
@@ -35,6 +35,7 @@ export class AppStack extends Stack {
       cognitoDomainUrl: props.cognitoDomainUrl,
       databaseEndpoint: database.endpoint,
       databaseUser: APP_DATABASE_ROLE,
+      sessionBucket: storage.bucket,
     });
     // New API code must never run against a schema it does not know yet.
     database.migration.executeBefore(api.handler);

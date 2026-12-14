@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, ne } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, ne } from 'drizzle-orm';
 
 import type { DatabaseExecutor } from '../../common/models/database.model.ts';
 import { messagesTable } from '../entities/message.entity.ts';
@@ -51,5 +51,21 @@ export class MessageRepository implements MessageRepositoryPort {
       .update(messagesTable)
       .set({ claimedByTaskId: taskId })
       .where(inArray(messagesTable.id, [...messageIds]));
+  }
+
+  listClaimedBy(taskId: string): Promise<Message[]> {
+    return this.db
+      .select()
+      .from(messagesTable)
+      .where(eq(messagesTable.claimedByTaskId, taskId))
+      .orderBy(asc(messagesTable.createdAt), asc(messagesTable.id));
+  }
+
+  async countAuthoredBy(taskId: string): Promise<number> {
+    const [row] = await this.db
+      .select({ total: count() })
+      .from(messagesTable)
+      .where(eq(messagesTable.authorTaskId, taskId));
+    return row?.total ?? 0;
   }
 }
