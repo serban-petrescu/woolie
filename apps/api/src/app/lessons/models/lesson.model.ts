@@ -1,0 +1,28 @@
+import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
+import { z } from 'zod';
+
+import { LESSON_KINDS, LESSON_STATUSES } from '../constants/lesson.constant.ts';
+import { lessonsTable } from '../entities/lesson.entity.ts';
+
+// The CHECK constraints and these refinements are built from the same constants.
+const refinements = { kind: z.enum(LESSON_KINDS), status: z.enum(LESSON_STATUSES) };
+
+export const lessonSchema = createSelectSchema(lessonsTable, refinements);
+export const newLessonSchema = createInsertSchema(lessonsTable, refinements);
+
+export type Lesson = z.infer<typeof lessonSchema>;
+export type NewLesson = z.infer<typeof newLessonSchema>;
+export type { LessonKind, LessonStatus } from '../constants/lesson.constant.ts';
+
+// A seed skill as the repository defines it: the content of one version, before it has an id.
+export interface SkillSeed {
+  name: string;
+  description: string;
+  bodyText: string;
+}
+
+export interface SeedSyncResult {
+  inserted: number;
+  superseded: number;
+  retired: number;
+}

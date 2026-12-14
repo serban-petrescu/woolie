@@ -68,6 +68,8 @@ export class PiHostService {
       cwd: options.workdir,
       agentDir: options.agentDir,
       settingsManager,
+      // Only the skills the platform installed: nothing the checkout ships under .pi/ or .agents/ is loaded.
+      noSkills: true,
       additionalSkillPaths: [options.skillsDir],
       noExtensions: true,
       noPromptTemplates: true,

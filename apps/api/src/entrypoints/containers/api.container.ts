@@ -26,6 +26,8 @@ import { mountOrpc } from '../../app/common/orpc/handler.util.ts';
 import { EnvironmentService } from '../../app/common/services/environment.service.ts';
 import { HttpAppService } from '../../app/common/services/http-app.service.ts';
 import { databaseOptionsFromEnvironment } from '../../app/common/utils/database-options.util.ts';
+import { DrizzleLessonUnitOfWork } from '../../app/lessons/repositories/lesson-unit-of-work.repository.ts';
+import { LessonService } from '../../app/lessons/services/lesson.service.ts';
 import { SpaceRepository } from '../../app/spaces/repositories/space.repository.ts';
 import { buildSpaceOrpcRouter } from '../../app/spaces/routers/space.orpc-router.ts';
 import { SpaceOnboardingService } from '../../app/spaces/services/space-onboarding.service.ts';
@@ -69,6 +71,7 @@ export function buildApiApp(deps: ApiDependencies): Hono {
     sessions: new SessionStoreService(environment.get('SESSION_BUCKET'), region),
     logs: new AgentLogService(environment.get('AGENT_LOG_GROUP'), region),
     secrets,
+    lessons: new LessonService(new DrizzleLessonUnitOfWork(db)),
     oidcAudience: githubOidcAudience(environment.get('WOOLIE_ENV')),
   });
   const authenticated = createAuthenticationMiddleware(tokenVerifier, userService);

@@ -9,6 +9,7 @@ import type { GithubAppPort } from '../../common/integrations/github/github-app.
 import type { GithubOidcVerifier } from '../../common/integrations/github/github-oidc-verifier.service.ts';
 import { modelGatewaySecretSchema } from '../../common/models/secret-config.model.ts';
 import { InvalidArgumentsError, NotFoundError, UnauthorizedError } from '../../common/utils/errors.ts';
+import type { LessonService } from '../../lessons/services/lesson.service.ts';
 import type { MailboxUnitOfWork } from '../../threads/models/mailbox-unit-of-work.model.ts';
 import type { MailboxService } from '../../threads/services/mailbox.service.ts';
 import { owesReply } from '../../threads/utils/reply-obligation.util.ts';
@@ -29,6 +30,7 @@ export interface AgentServiceDependencies {
   sessions: SessionStore;
   logs: AgentLogSink;
   secrets: SecretReader;
+  lessons: LessonService;
   // The OIDC audience GitHub must have minted the token for: this API's own URL.
   oidcAudience: string;
   now?: () => Date;
@@ -83,11 +85,12 @@ export class AgentService {
         };
       },
     );
-    const [session, gateway, worker, githubToken] = await Promise.all([
+    const [session, gateway, worker, githubToken, skills] = await Promise.all([
       this.deps.sessions.urlsFor(thread.id, task.id, previousSessionKey),
       this.deps.secrets.read(SECRET_NAMES.modelGateway, modelGatewaySecretSchema),
       this.deps.github.worker(),
       this.deps.github.installationToken(AGENT_INSTALLATION_PERMISSIONS),
+      this.deps.lessons.activeSkills(),
     ]);
     return {
       task,
@@ -96,6 +99,7 @@ export class AgentService {
       owesReply: owesReply(batch),
       session,
       model: { provider: MODEL_PROVIDER, model: gateway.smartModel, baseUrl: gateway.baseUrl, apiKey: gateway.apiKey },
+      skills,
       github: {
         token: githubToken.token,
         repository: `${worker.owner}/${worker.repository}`,
