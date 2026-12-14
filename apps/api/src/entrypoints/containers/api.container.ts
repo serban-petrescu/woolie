@@ -1,8 +1,10 @@
 import type { Hono } from 'hono';
 
 import { buildAuthConfigOrpcRouter } from '../../app/auth-config/routers/auth-config.orpc-router.ts';
-import { CognitoTokenVerifierService } from '../../app/common/integrations/cognito/cognito-token-verifier.service.ts';
-import type { TokenVerifier } from '../../app/common/integrations/cognito/cognito-token-verifier.service.ts';
+import {
+  CognitoTokenVerifierService,
+  type TokenVerifier,
+} from '../../app/common/integrations/cognito/cognito-token-verifier.service.ts';
 import { DatabaseConnectionService } from '../../app/common/integrations/database/database-connection.service.ts';
 import { createAuthenticationMiddleware } from '../../app/common/middleware/authentication.middleware.ts';
 import { type ApiEnvironment, apiEnvironmentSchema } from '../../app/common/models/api-environment.model.ts';
@@ -14,6 +16,12 @@ import { databaseOptionsFromEnvironment } from '../../app/common/utils/database-
 import { SpaceRepository } from '../../app/spaces/repositories/space.repository.ts';
 import { buildSpaceOrpcRouter } from '../../app/spaces/routers/space.orpc-router.ts';
 import { SpaceService } from '../../app/spaces/services/space.service.ts';
+import type { TaskDispatcher } from '../../app/tasks/models/task-dispatcher.model.ts';
+import { NoopTaskDispatcherService } from '../../app/tasks/services/noop-task-dispatcher.service.ts';
+import { DrizzleMailboxUnitOfWork } from '../../app/threads/repositories/mailbox-unit-of-work.repository.ts';
+import { buildThreadOrpcRouter } from '../../app/threads/routers/thread.orpc-router.ts';
+import { MailboxService } from '../../app/threads/services/mailbox.service.ts';
+import { ThreadService } from '../../app/threads/services/thread.service.ts';
 import { UserRepository } from '../../app/users/repositories/user.repository.ts';
 import { buildUserOrpcRouter } from '../../app/users/routers/user.orpc-router.ts';
 import { UserService } from '../../app/users/services/user.service.ts';
@@ -22,11 +30,15 @@ export interface ApiDependencies {
   environment: EnvironmentService<ApiEnvironment>;
   db: Database;
   tokenVerifier: TokenVerifier;
+  taskDispatcher: TaskDispatcher;
 }
 
-export function buildApiApp({ environment, db, tokenVerifier }: ApiDependencies): Hono {
+export function buildApiApp({ environment, db, tokenVerifier, taskDispatcher }: ApiDependencies): Hono {
   const userService = new UserService(new UserRepository(db));
   const spaceService = new SpaceService(new SpaceRepository(db));
+  const unitOfWork = new DrizzleMailboxUnitOfWork(db);
+  const mailboxService = new MailboxService(unitOfWork, taskDispatcher);
+  const threadService = new ThreadService(unitOfWork, mailboxService, spaceService);
   const authenticated = createAuthenticationMiddleware(tokenVerifier, userService);
 
   const app = new HttpAppService().build();
@@ -38,6 +50,7 @@ export function buildApiApp({ environment, db, tokenVerifier }: ApiDependencies)
     }),
     users: buildUserOrpcRouter(authenticated),
     spaces: buildSpaceOrpcRouter(spaceService, authenticated),
+    threads: buildThreadOrpcRouter(threadService, authenticated),
   });
   return app;
 }
@@ -52,5 +65,6 @@ export function buildApiAppFromEnvironment(): Hono {
       environment.get('COGNITO_USER_POOL_ID'),
       environment.get('COGNITO_CLIENT_ID'),
     ),
+    taskDispatcher: new NoopTaskDispatcherService(),
   });
 }

@@ -1,10 +1,9 @@
 import { sql } from 'drizzle-orm';
-import { type AnyPgColumn, index, integer, text, uniqueIndex } from 'drizzle-orm/pg-core';
+import { type AnyPgColumn, index, integer, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
 import { createdAtColumn, updatedAtColumn, woolieSchema } from '../../common/entities/woolie-schema.entity.ts';
 import { spacesTable } from '../../spaces/entities/space.entity.ts';
 import { usersTable } from '../../users/entities/user.entity.ts';
-import { THREAD_STATUSES } from '../constants/thread.constant.ts';
 
 export const threadsTable = woolieSchema.table(
   'threads',
@@ -20,11 +19,12 @@ export const threadsTable = woolieSchema.table(
     threadType: text('thread_type'),
     unitRef: text('unit_ref'),
     title: text('title').notNull().default(''),
-    status: text('status', { enum: THREAD_STATUSES }).notNull().default('idle'),
     dedupKey: text('dedup_key'),
     sessionS3Key: text('session_s3_key'),
     sessionGeneration: integer('session_generation').notNull().default(0),
+    // The single source of truth for whether a turn is running: null means idle.
     activeTaskId: text('active_task_id'),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
