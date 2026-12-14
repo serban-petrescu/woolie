@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { TaskDispatcher } from '../../tasks/models/task-dispatcher.model.ts';
 import type { TaskRepositoryPort } from '../../tasks/models/task-repository.model.ts';
 import type { Task } from '../../tasks/models/task.model.ts';
-import { FAILED_TURN_NOTICE } from '../constants/mailbox.constant.ts';
+import { ABANDONED_TASK_AFTER_MS, ABANDONED_TASK_ERROR, FAILED_TURN_NOTICE } from '../constants/mailbox.constant.ts';
 import type { MailboxRepositories, MailboxUnitOfWork } from '../models/mailbox-unit-of-work.model.ts';
 import type { MessageRepositoryPort } from '../models/message-repository.model.ts';
 import type { Message } from '../models/message.model.ts';
@@ -107,6 +107,46 @@ describe('MailboxService.step', () => {
     await expect(service.step(thread.id)).resolves.toEqual({ kind: 'busy', activeTaskId: 'tsk_000000000009' });
     expect(tasks.insert).not.toHaveBeenCalled();
     expect(dispatcher.dispatch).not.toHaveBeenCalled();
+  });
+
+  it('fails an abandoned active task, tells the thread, and starts a fresh turn', async () => {
+    const { service, threads, messages, tasks, dispatcher } = createFakes();
+    const stuck = 'tsk_000000000009';
+    threads.findByIdForUpdate.mockResolvedValue({ ...thread, activeTaskId: stuck });
+    tasks.findById.mockResolvedValue({
+      ...taskFor(stuck),
+      status: 'running',
+      startedAt: new Date(NOW.getTime() - ABANDONED_TASK_AFTER_MS - 1),
+    });
+
+    const outcome = await service.step(thread.id);
+
+    expect(outcome).toMatchObject({ kind: 'started' });
+    expect(threads.releaseActiveTask).toHaveBeenCalledWith(thread.id, stuck);
+    expect(tasks.finish).toHaveBeenCalledWith(stuck, 'failed', NOW, ABANDONED_TASK_ERROR);
+    expect(messages.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ authorKind: 'system', bodyText: FAILED_TURN_NOTICE, claimedByTaskId: stuck }),
+    );
+    const taskId = tasks.insert.mock.calls[0]?.[0].id;
+    expect(threads.setActiveTask).toHaveBeenCalledWith(thread.id, taskId);
+    expect(dispatcher.dispatch).toHaveBeenCalledWith(expect.objectContaining({ id: taskId }));
+  });
+
+  it('leaves an active task alone while a worker may still be running it', async () => {
+    const { service, threads, tasks } = createFakes();
+    const active = 'tsk_000000000009';
+    threads.findByIdForUpdate.mockResolvedValue({ ...thread, activeTaskId: active });
+    tasks.findById.mockResolvedValue({
+      ...taskFor(active),
+      createdAt: new Date(NOW.getTime() - ABANDONED_TASK_AFTER_MS - 1),
+      status: 'running',
+      startedAt: new Date(NOW.getTime() - 60_000),
+    });
+
+    await expect(service.step(thread.id)).resolves.toEqual({ kind: 'busy', activeTaskId: active });
+    expect(threads.releaseActiveTask).not.toHaveBeenCalled();
+    expect(tasks.finish).not.toHaveBeenCalled();
+    expect(tasks.insert).not.toHaveBeenCalled();
   });
 
   it('is a no-op on an empty mailbox', async () => {
