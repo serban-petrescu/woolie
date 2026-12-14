@@ -1,0 +1,138 @@
+import { SECRET_NAMES } from '@woolie/shared/constants/secret.constant';
+import { newId } from '@woolie/shared/utils/id.util';
+
+import { AGENT_INSTALLATION_PERMISSIONS } from '../../common/constants/github.constant.ts';
+import type { AgentLogSink } from '../../common/integrations/aws/agent-log.service.ts';
+import type { SecretReader } from '../../common/integrations/aws/secret-config.service.ts';
+import type { SessionStore } from '../../common/integrations/aws/session-store.service.ts';
+import type { GithubAppPort } from '../../common/integrations/github/github-app.service.ts';
+import type { GithubOidcVerifier } from '../../common/integrations/github/github-oidc-verifier.service.ts';
+import { modelGatewaySecretSchema } from '../../common/models/secret-config.model.ts';
+import { InvalidArgumentsError, NotFoundError, UnauthorizedError } from '../../common/utils/errors.ts';
+import type { MailboxUnitOfWork } from '../../threads/models/mailbox-unit-of-work.model.ts';
+import type { MailboxService } from '../../threads/services/mailbox.service.ts';
+import { owesReply } from '../../threads/utils/reply-obligation.util.ts';
+import type { AgentLogEvent } from '../models/agent-log.model.ts';
+import type { AgentTaskContext } from '../models/agent-task.model.ts';
+import type { TaskTokenClaims } from '../models/task-token.model.ts';
+import { sessionKeyFor } from '../utils/session-key.util.ts';
+import type { TaskTokenService } from './task-token.service.ts';
+
+const MODEL_PROVIDER = 'gateway';
+
+export interface AgentServiceDependencies {
+  unitOfWork: MailboxUnitOfWork;
+  mailbox: MailboxService;
+  tokens: TaskTokenService;
+  oidc: GithubOidcVerifier;
+  github: GithubAppPort;
+  sessions: SessionStore;
+  logs: AgentLogSink;
+  secrets: SecretReader;
+  // The OIDC audience GitHub must have minted the token for: this API's own URL.
+  oidcAudience: string;
+  now?: () => Date;
+}
+
+export class AgentService {
+  private readonly deps: AgentServiceDependencies;
+  private readonly now: () => Date;
+
+  constructor(deps: AgentServiceDependencies) {
+    this.deps = deps;
+    this.now = deps.now ?? (() => new Date());
+  }
+
+  // A run proves it is the exact GitHub Actions run dispatched for this task, once.
+  async exchangeGithubOidc(taskId: string, oidcToken: string): Promise<string> {
+    const claims = await this.deps.oidc.verify(oidcToken, this.deps.oidcAudience);
+    const worker = await this.deps.github.worker();
+    const expectedWorkflow = `${worker.owner}/${worker.repository}/.github/workflows/${worker.workflow}@`;
+    if (claims.repository_id !== worker.repositoryId || !claims.workflow_ref.startsWith(expectedWorkflow)) {
+      throw new UnauthorizedError('the token does not come from the worker workflow');
+    }
+    return this.deps.unitOfWork.run(async ({ tasks, threads }) => {
+      const task = await tasks.findById(taskId);
+      if (!task || task.providerRunId !== claims.run_id) {
+        throw new UnauthorizedError('the run was not dispatched for this task');
+      }
+      if (!(await tasks.claimStart(task.id, this.now()))) {
+        throw new UnauthorizedError('the task was already started');
+      }
+      const thread = await threads.findById(task.threadId);
+      if (!thread) {
+        throw new NotFoundError(`thread ${task.threadId} does not exist`);
+      }
+      return this.deps.tokens.issue({ taskId: task.id, threadId: thread.id, ownerUserId: thread.ownerUserId });
+    });
+  }
+
+  async currentTask(claims: TaskTokenClaims): Promise<AgentTaskContext> {
+    const { task, thread, batch, previousSessionKey } = await this.deps.unitOfWork.run(
+      async ({ tasks, threads, messages }) => {
+        const found = await tasks.findById(claims.taskId);
+        const foundThread = await threads.findById(claims.threadId);
+        if (!found || !foundThread) {
+          throw new NotFoundError(`task ${claims.taskId} does not exist`);
+        }
+        return {
+          task: found,
+          thread: foundThread,
+          batch: await messages.listClaimedBy(found.id),
+          previousSessionKey: await tasks.findLatestSessionKey(foundThread.id),
+        };
+      },
+    );
+    const [session, gateway, worker, githubToken] = await Promise.all([
+      this.deps.sessions.urlsFor(thread.id, task.id, previousSessionKey),
+      this.deps.secrets.read(SECRET_NAMES.modelGateway, modelGatewaySecretSchema),
+      this.deps.github.worker(),
+      this.deps.github.installationToken(AGENT_INSTALLATION_PERMISSIONS),
+    ]);
+    return {
+      task,
+      thread,
+      batch,
+      owesReply: owesReply(batch),
+      session,
+      model: { provider: MODEL_PROVIDER, model: gateway.smartModel, baseUrl: gateway.baseUrl, apiKey: gateway.apiKey },
+      github: { token: githubToken.token, repository: `${worker.owner}/${worker.repository}` },
+    };
+  }
+
+  async reply(claims: TaskTokenClaims, bodyText: string): Promise<string> {
+    return this.deps.unitOfWork.run(async ({ messages, threads }) => {
+      const message = await messages.insert({
+        id: newId('message'),
+        threadId: claims.threadId,
+        authorKind: 'agent',
+        authorTaskId: claims.taskId,
+        bodyText,
+      });
+      await threads.recordActivity(claims.threadId, this.now());
+      return message.id;
+    });
+  }
+
+  replyCount(claims: TaskTokenClaims): Promise<number> {
+    return this.deps.unitOfWork.run(({ messages }) => messages.countAuthoredBy(claims.taskId));
+  }
+
+  writeLogs(claims: TaskTokenClaims, events: readonly AgentLogEvent[]): Promise<void> {
+    return this.deps.logs.write(claims.taskId, events);
+  }
+
+  async complete(
+    claims: TaskTokenClaims,
+    completion: { status: 'succeeded' | 'failed'; sessionKey?: string | undefined; error?: string | undefined },
+  ): Promise<void> {
+    if (completion.sessionKey) {
+      const sessionKey = sessionKeyFor(claims.threadId, claims.taskId);
+      if (completion.sessionKey !== sessionKey) {
+        throw new InvalidArgumentsError('the session key does not belong to this task');
+      }
+      await this.deps.unitOfWork.run(({ tasks }) => tasks.recordSession(claims.taskId, sessionKey));
+    }
+    await this.deps.mailbox.complete({ taskId: claims.taskId, status: completion.status, errorText: completion.error });
+  }
+}

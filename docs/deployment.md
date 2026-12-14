@@ -23,7 +23,7 @@ pnpm --filter @woolie/infra setup-secrets --env dev --region <region> \
   --github-app-id <app id> --github-app-key-file <app.pem> \
   --github-owner <login> --github-repo <repo> --github-repo-id <repo id> \
   --github-installation-id <installation id> \
-  --truefoundry-key-file <key file> --truefoundry-base-url <gateway url> \
+  --model-gateway-key-file <key file> --model-gateway-base-url <OpenAI-compatible url> --smart-model <model id> \
   --rotate-task-token-key
 ```
 

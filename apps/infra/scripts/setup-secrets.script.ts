@@ -11,7 +11,7 @@ const USAGE = `Usage: pnpm --filter @woolie/infra setup-secrets --env <env> --re
   --github-app-id <id> --github-app-key-file <pem>
   --github-owner <login> --github-repo <name> --github-repo-id <id>
       --github-installation-id <id> [--github-workflow woolie-worker.yml] [--github-ref main]
-  --truefoundry-key-file <file> --truefoundry-base-url <url>
+  --model-gateway-key-file <file> --model-gateway-base-url <url> --smart-model <model id>
   --rotate-task-token-key
 
 Only the groups you pass are written; others are left untouched.`;
@@ -28,8 +28,9 @@ const { values } = parseArgs({
     'github-installation-id': { type: 'string' },
     'github-workflow': { type: 'string', default: 'woolie-worker.yml' },
     'github-ref': { type: 'string', default: 'main' },
-    'truefoundry-key-file': { type: 'string' },
-    'truefoundry-base-url': { type: 'string' },
+    'model-gateway-key-file': { type: 'string' },
+    'model-gateway-base-url': { type: 'string' },
+    'smart-model': { type: 'string' },
     'rotate-task-token-key': { type: 'boolean', default: false },
   },
 });
@@ -100,12 +101,13 @@ if (values['github-repo']) {
   );
 }
 
-if (values['truefoundry-key-file']) {
-  const { keyFile, baseUrl } = requireAll('truefoundry', {
-    keyFile: values['truefoundry-key-file'],
-    baseUrl: values['truefoundry-base-url'],
+if (values['model-gateway-key-file']) {
+  const { keyFile, baseUrl, smartModel } = requireAll('model gateway', {
+    keyFile: values['model-gateway-key-file'],
+    baseUrl: values['model-gateway-base-url'],
+    smartModel: values['smart-model'],
   });
-  await writeSecret(SECRET_NAMES.truefoundry, { apiKey: readTrimmed(keyFile), baseUrl });
+  await writeSecret(SECRET_NAMES.modelGateway, { apiKey: readTrimmed(keyFile), baseUrl, smartModel });
 }
 
 if (values['rotate-task-token-key']) {

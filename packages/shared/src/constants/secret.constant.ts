@@ -2,7 +2,7 @@
 export const SECRET_NAMES = {
   githubApp: 'github/app',
   githubWorker: 'github/worker',
-  truefoundry: 'truefoundry',
+  modelGateway: 'model-gateway',
   taskToken: 'task-token',
 } as const;
 

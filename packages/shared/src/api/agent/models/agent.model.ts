@@ -1,0 +1,68 @@
+import { z } from 'zod';
+
+import { messageResponseSchema } from '../../threads/models/thread.model.ts';
+
+const BODY_MAX_LENGTH = 64_000;
+const LOG_BATCH_MAX = 500;
+
+export const exchangeGithubOidcRequestSchema = z.object({
+  taskId: z.string().min(1),
+  oidcToken: z.string().min(1),
+});
+
+export const exchangeGithubOidcResponseSchema = z.object({
+  taskToken: z.string(),
+});
+
+export const modelTierSchema = z.object({
+  provider: z.string(),
+  model: z.string(),
+  baseUrl: z.url(),
+  apiKey: z.string(),
+});
+
+export const currentTaskResponseSchema = z.object({
+  task: z.object({ id: z.string(), threadId: z.string() }),
+  thread: z.object({ id: z.string(), title: z.string() }),
+  batch: z.array(messageResponseSchema),
+  owesReply: z.boolean(),
+  session: z.object({ downloadUrl: z.url().nullable(), uploadUrl: z.url(), uploadKey: z.string() }),
+  model: modelTierSchema,
+  github: z.object({ token: z.string(), repository: z.string() }),
+});
+
+export const agentReplyRequestSchema = z.object({
+  message: z.string().min(1).max(BODY_MAX_LENGTH),
+});
+
+export const agentReplyResponseSchema = z.object({
+  messageId: z.string(),
+});
+
+export const agentRepliesResponseSchema = z.object({
+  count: z.number().int().nonnegative(),
+});
+
+export const agentLogsRequestSchema = z.object({
+  events: z
+    .array(
+      z.object({
+        timestamp: z.number().int().nonnegative(),
+        kind: z.string().max(64),
+        data: z.record(z.string(), z.unknown()),
+      }),
+    )
+    .max(LOG_BATCH_MAX),
+});
+
+export const completeTaskRequestSchema = z.object({
+  status: z.enum(['succeeded', 'failed']),
+  sessionKey: z.string().optional(),
+  error: z.string().max(2000).optional(),
+});
+
+export const emptyResponseSchema = z.object({});
+
+export type CurrentTaskResponse = z.infer<typeof currentTaskResponseSchema>;
+export type CompleteTaskRequest = z.infer<typeof completeTaskRequestSchema>;
+export type AgentLogsRequest = z.infer<typeof agentLogsRequestSchema>;

@@ -1,0 +1,81 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { REPLY_REPROMPT_ATTEMPTS } from '../constants/reply.constant.ts';
+import { REPLY_FALLBACK_NOTICE, REPLY_REPROMPT } from '../constants/worker.constant.ts';
+import { buildTurnPrompt } from '../utils/turn-prompt.util.ts';
+import type { AgentApiClient } from './agent-api-client.service.ts';
+import { AgentLogBufferService } from './agent-log-buffer.service.ts';
+import { PiHostService } from './pi-host.service.ts';
+import { downloadSession, uploadSession } from './session-transfer.service.ts';
+
+export interface TurnRunnerOptions {
+  client: AgentApiClient;
+  workdir: string;
+  agentDir: string;
+  skillsDir: string;
+}
+
+// One turn: restore the session, prompt Pi with the batch, enforce the reply, save the session, complete.
+export class TurnRunnerService {
+  private readonly options: TurnRunnerOptions;
+
+  constructor(options: TurnRunnerOptions) {
+    this.options = options;
+  }
+
+  async run(): Promise<void> {
+    const { client } = this.options;
+    const current = await client.currentTask();
+    const sessionFile = join(this.options.agentDir, 'session.jsonl');
+    await downloadSession(current.session.downloadUrl, sessionFile);
+
+    const logs = new AgentLogBufferService(client);
+    const pi = new PiHostService();
+    logs.start();
+    try {
+      const session = await pi.start({
+        workdir: this.options.workdir,
+        agentDir: this.options.agentDir,
+        sessionFile,
+        model: current.model,
+        skillsDir: this.options.skillsDir,
+        onEvent: (kind, data) => {
+          logs.push(kind, data);
+        },
+      });
+      await session.prompt(buildTurnPrompt(current.batch));
+      if (current.owesReply) {
+        await this.enforceReply(session);
+      }
+      pi.dispose();
+      if (existsSync(sessionFile)) {
+        await uploadSession(current.session.uploadUrl, sessionFile);
+      }
+      await logs.stop();
+      await client.complete({
+        status: 'succeeded',
+        sessionKey: existsSync(sessionFile) ? current.session.uploadKey : undefined,
+      });
+    } catch (error) {
+      pi.dispose();
+      await logs.stop();
+      await client.complete({ status: 'failed', error: error instanceof Error ? error.message : 'unknown error' });
+      throw error;
+    }
+  }
+
+  // A human-started turn must answer. The agent is asked again on its live session before the platform speaks for it.
+  private async enforceReply(session: { prompt: (text: string) => Promise<void> }): Promise<void> {
+    const { client } = this.options;
+    for (let attempt = 0; attempt < REPLY_REPROMPT_ATTEMPTS; attempt++) {
+      if ((await client.replies()).count > 0) {
+        return;
+      }
+      await session.prompt(REPLY_REPROMPT);
+    }
+    if ((await client.replies()).count === 0) {
+      await client.reply({ message: REPLY_FALLBACK_NOTICE });
+    }
+  }
+}
