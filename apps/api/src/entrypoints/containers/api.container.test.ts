@@ -6,6 +6,7 @@ import type { TokenVerifier } from '../../app/common/integrations/cognito/cognit
 import { apiEnvironmentSchema } from '../../app/common/models/api-environment.model.ts';
 import { EnvironmentService } from '../../app/common/services/environment.service.ts';
 import { UnauthorizedError } from '../../app/common/utils/errors.ts';
+import { NoopTaskDispatcherService } from '../../app/tasks/services/noop-task-dispatcher.service.ts';
 import { buildApiApp } from './api.container.ts';
 
 const environment = new EnvironmentService(apiEnvironmentSchema, {
@@ -24,7 +25,12 @@ const rejectingVerifier: TokenVerifier = {
 };
 
 // These routes reject before any query runs; a mock client fails loudly if one ever does.
-const app = buildApiApp({ environment, db: drizzle.mock({ schema: entities }), tokenVerifier: rejectingVerifier });
+const app = buildApiApp({
+  environment,
+  db: drizzle.mock({ schema: entities }),
+  tokenVerifier: rejectingVerifier,
+  taskDispatcher: new NoopTaskDispatcherService(),
+});
 
 describe('api routing', () => {
   it('serves the public auth config', async () => {
@@ -37,7 +43,7 @@ describe('api routing', () => {
     });
   });
 
-  it.each(['/v1/me', '/v1/spaces'])('rejects %s without a token', async (path) => {
+  it.each(['/v1/me', '/v1/spaces', '/v1/threads'])('rejects %s without a token', async (path) => {
     expect((await app.request(path)).status).toBe(401);
   });
 

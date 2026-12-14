@@ -1,4 +1,4 @@
-import { asc } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 
 import type { DatabaseExecutor } from '../../common/models/database.model.ts';
 import { spacesTable } from '../entities/space.entity.ts';
@@ -14,6 +14,11 @@ export class SpaceRepository implements SpaceRepositoryPort {
 
   listAll(): Promise<Space[]> {
     return this.db.select().from(spacesTable).orderBy(asc(spacesTable.slug));
+  }
+
+  async findBySlug(slug: string): Promise<Space | undefined> {
+    const [row] = await this.db.select().from(spacesTable).where(eq(spacesTable.slug, slug)).limit(1);
+    return row;
   }
 
   async insertMissingBySlug(spaces: NewSpace[]): Promise<number> {
