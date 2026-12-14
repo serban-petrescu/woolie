@@ -8,10 +8,10 @@ describe('formatTable', () => {
       formatTable(
         ['SLUG', 'NAME'],
         [
-          ['personal', 'Personal'],
+          ['home', 'Home'],
           ['woolie', 'Woolie'],
         ],
       ),
-    ).toBe(['SLUG      NAME', 'personal  Personal', 'woolie    Woolie'].join('\n'));
+    ).toBe(['SLUG    NAME', 'home    Home', 'woolie  Woolie'].join('\n'));
   });
 });

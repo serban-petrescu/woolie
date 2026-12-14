@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, isNull, lte } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, ne } from 'drizzle-orm';
 
 import type { DatabaseExecutor } from '../../common/models/database.model.ts';
 import { messagesTable } from '../entities/message.entity.ts';
@@ -29,16 +29,15 @@ export class MessageRepository implements MessageRepositoryPort {
       .limit(limit);
   }
 
-  listPending(threadId: string, now: Date): Promise<Message[]> {
+  listPending(threadId: string): Promise<Message[]> {
     return this.db
       .select()
       .from(messagesTable)
       .where(
         and(
           eq(messagesTable.threadId, threadId),
-          isNull(messagesTable.taskId),
-          isNull(messagesTable.ackedAt),
-          lte(messagesTable.deliverAt, now),
+          isNull(messagesTable.claimedByTaskId),
+          ne(messagesTable.authorKind, 'agent'),
         ),
       )
       .orderBy(asc(messagesTable.createdAt), asc(messagesTable.id));
@@ -50,30 +49,7 @@ export class MessageRepository implements MessageRepositoryPort {
     }
     await this.db
       .update(messagesTable)
-      .set({ taskId })
+      .set({ claimedByTaskId: taskId })
       .where(inArray(messagesTable.id, [...messageIds]));
-  }
-
-  listByTask(taskId: string): Promise<Message[]> {
-    return this.db
-      .select()
-      .from(messagesTable)
-      .where(eq(messagesTable.taskId, taskId))
-      .orderBy(asc(messagesTable.createdAt), asc(messagesTable.id));
-  }
-
-  async acknowledgeTask(taskId: string, ackedAt: Date): Promise<void> {
-    await this.db
-      .update(messagesTable)
-      .set({ ackedAt })
-      .where(and(eq(messagesTable.taskId, taskId), isNull(messagesTable.ackedAt)));
-  }
-
-  async countByTaskAndRole(taskId: string, role: Message['role']): Promise<number> {
-    const [row] = await this.db
-      .select({ total: count() })
-      .from(messagesTable)
-      .where(and(eq(messagesTable.taskId, taskId), eq(messagesTable.role, role)));
-    return row?.total ?? 0;
   }
 }

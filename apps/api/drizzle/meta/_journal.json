@@ -5,22 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1797173772937,
+      "when": 1797236964587,
       "tag": "0000_initial",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1797231648732,
-      "tag": "0001_drop_thread_status",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1797231650891,
-      "tag": "0002_tasks_and_thread_archive",
       "breakpoints": true
     }
   ]

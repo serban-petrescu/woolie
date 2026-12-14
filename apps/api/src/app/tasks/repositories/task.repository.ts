@@ -25,14 +25,6 @@ export class TaskRepository implements TaskRepositoryPort {
     return row;
   }
 
-  async setProviderRunRef(taskId: string, providerRunRef: string): Promise<void> {
-    await this.db.update(tasksTable).set({ providerRunRef }).where(eq(tasksTable.id, taskId));
-  }
-
-  async markRunning(taskId: string, startedAt: Date): Promise<void> {
-    await this.db.update(tasksTable).set({ status: 'running', startedAt }).where(eq(tasksTable.id, taskId));
-  }
-
   async finish(
     taskId: string,
     status: Extract<TaskStatus, 'succeeded' | 'failed'>,

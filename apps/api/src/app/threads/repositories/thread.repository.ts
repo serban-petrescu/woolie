@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 
 import type { DatabaseExecutor } from '../../common/models/database.model.ts';
 import { threadsTable } from '../entities/thread.entity.ts';
@@ -30,32 +30,24 @@ export class ThreadRepository implements ThreadRepositoryPort {
     return row;
   }
 
-  listByOwner(ownerUserId: string, limit: number): Promise<Thread[]> {
-    return this.db
-      .select()
-      .from(threadsTable)
-      .where(and(eq(threadsTable.ownerUserId, ownerUserId), isNull(threadsTable.archivedAt)))
-      .orderBy(desc(threadsTable.updatedAt))
-      .limit(limit);
+  listRecent(limit: number): Promise<Thread[]> {
+    return this.db.select().from(threadsTable).orderBy(desc(threadsTable.lastActivityAt)).limit(limit);
   }
 
   async setActiveTask(threadId: string, taskId: string): Promise<void> {
-    await this.db
-      .update(threadsTable)
-      .set({ activeTaskId: taskId, updatedAt: new Date() })
-      .where(eq(threadsTable.id, threadId));
+    await this.db.update(threadsTable).set({ activeTaskId: taskId }).where(eq(threadsTable.id, threadId));
   }
 
   async releaseActiveTask(threadId: string, taskId: string): Promise<boolean> {
     const released = await this.db
       .update(threadsTable)
-      .set({ activeTaskId: null, updatedAt: new Date() })
+      .set({ activeTaskId: null })
       .where(and(eq(threadsTable.id, threadId), eq(threadsTable.activeTaskId, taskId)))
       .returning({ id: threadsTable.id });
     return released.length > 0;
   }
 
-  async touch(threadId: string): Promise<void> {
-    await this.db.update(threadsTable).set({ updatedAt: new Date() }).where(eq(threadsTable.id, threadId));
+  async recordActivity(threadId: string, at: Date): Promise<void> {
+    await this.db.update(threadsTable).set({ lastActivityAt: at }).where(eq(threadsTable.id, threadId));
   }
 }

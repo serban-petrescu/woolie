@@ -15,6 +15,7 @@ import { HttpAppService } from '../../app/common/services/http-app.service.ts';
 import { databaseOptionsFromEnvironment } from '../../app/common/utils/database-options.util.ts';
 import { SpaceRepository } from '../../app/spaces/repositories/space.repository.ts';
 import { buildSpaceOrpcRouter } from '../../app/spaces/routers/space.orpc-router.ts';
+import { SpaceOnboardingService } from '../../app/spaces/services/space-onboarding.service.ts';
 import { SpaceService } from '../../app/spaces/services/space.service.ts';
 import type { TaskDispatcher } from '../../app/tasks/models/task-dispatcher.model.ts';
 import { NoopTaskDispatcherService } from '../../app/tasks/services/noop-task-dispatcher.service.ts';
@@ -34,8 +35,8 @@ export interface ApiDependencies {
 }
 
 export function buildApiApp({ environment, db, tokenVerifier, taskDispatcher }: ApiDependencies): Hono {
-  const userService = new UserService(new UserRepository(db));
   const spaceService = new SpaceService(new SpaceRepository(db));
+  const userService = new UserService(new UserRepository(db), new SpaceOnboardingService(spaceService));
   const unitOfWork = new DrizzleMailboxUnitOfWork(db);
   const mailboxService = new MailboxService(unitOfWork, taskDispatcher);
   const threadService = new ThreadService(unitOfWork, mailboxService, spaceService);
@@ -48,7 +49,7 @@ export function buildApiApp({ environment, db, tokenVerifier, taskDispatcher }: 
       cognitoDomain: environment.get('COGNITO_DOMAIN'),
       clientId: environment.get('COGNITO_CLIENT_ID'),
     }),
-    users: buildUserOrpcRouter(authenticated),
+    users: buildUserOrpcRouter(userService, authenticated),
     spaces: buildSpaceOrpcRouter(spaceService, authenticated),
     threads: buildThreadOrpcRouter(threadService, authenticated),
   });
