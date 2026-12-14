@@ -2,7 +2,9 @@
 // depending on where `cdk` synthesizes. Rewriting them relative to the repository root makes the asset
 // depend only on the code. At runtime the map sits in /var/task, so traces resolve to /var/task/<repo path>.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, relative, resolve, sep } from 'node:path';
+import { dirname } from 'node:path';
+
+import { toRepositoryRelativeSource } from '../src/utils/source-map.util.ts';
 
 const [mapPath, repoRoot] = process.argv.slice(2);
 if (mapPath === undefined || repoRoot === undefined) {
@@ -10,9 +12,5 @@ if (mapPath === undefined || repoRoot === undefined) {
 }
 
 const sourceMap = JSON.parse(readFileSync(mapPath, 'utf8')) as { sources: string[] };
-sourceMap.sources = sourceMap.sources.map((source) =>
-  relative(repoRoot, resolve(dirname(mapPath), source))
-    .split(sep)
-    .join('/'),
-);
+sourceMap.sources = sourceMap.sources.map((source) => toRepositoryRelativeSource(source, dirname(mapPath), repoRoot));
 writeFileSync(mapPath, JSON.stringify(sourceMap));
