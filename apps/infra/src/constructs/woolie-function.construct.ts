@@ -38,7 +38,7 @@ export class WoolieFunction extends Construct {
       timeout: props.timeout ?? Duration.seconds(30),
       role: props.role,
       logGroup,
-      environment: { ...props.environment, POWERTOOLS_LOG_LEVEL: 'INFO' },
+      environment: { ...props.environment, POWERTOOLS_LOG_LEVEL: 'INFO', NODE_OPTIONS: '--enable-source-maps' },
       bundling: {
         format: OutputFormat.ESM,
         target: 'node26',
@@ -46,6 +46,20 @@ export class WoolieFunction extends Construct {
         sourceMap: true,
         // ESM output still needs require() for CommonJS dependencies that call it at runtime.
         banner: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
+        commandHooks: {
+          beforeBundling: () => [],
+          beforeInstall: () => [],
+          afterBundling: (inputDir, outputDir) => [
+            [
+              'node',
+              join(inputDir, 'apps', 'infra', 'scripts', 'normalize-source-map.script.ts'),
+              join(outputDir, 'index.mjs.map'),
+              inputDir,
+            ]
+              .map((arg) => JSON.stringify(arg))
+              .join(' '),
+          ],
+        },
       },
     });
   }
