@@ -52,6 +52,8 @@ export class PiHostService {
           contextWindow: DEFAULT_CONTEXT_WINDOW,
           maxTokens: DEFAULT_MAX_OUTPUT_TOKENS,
           cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+          // Anthropic-backed gateways reject the OpenAI `store` field.
+          compat: { supportsStore: false },
         },
       ],
     });
