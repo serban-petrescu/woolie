@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { launcherEnvironmentSchema } from './models/worker-environment.model.ts';
 import { createAgentApiClient } from './services/agent-api-client.service.ts';
+import { configureGit } from './services/git-identity.service.ts';
 import { requestGithubOidcToken } from './services/github-oidc.service.ts';
 import { TurnRunnerService } from './services/turn-runner.service.ts';
 import { scrubEnvironment } from './utils/scrub-environment.util.ts';
@@ -30,6 +31,7 @@ async function main(): Promise<void> {
   // `wai` and `gh` in the agent's shell act as this task and as the App, with scoped short-lived tokens.
   process.env.WOOLIE_TASK_TOKEN = taskToken;
   process.env.GH_TOKEN = current.github.token;
+  configureGit(env.WOOLIE_WORKDIR, current.github);
 
   await new TurnRunnerService({
     client,
