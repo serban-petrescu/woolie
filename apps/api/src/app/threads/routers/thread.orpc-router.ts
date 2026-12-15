@@ -35,6 +35,8 @@ export function buildThreadOrpcRouter(threadService: ThreadService, authenticate
           authorUserId: context.auth.user.id,
           channel: CHANNEL,
           bodyText: input.message,
+          approve: input.approve,
+          reject: input.reject,
         }),
       ),
     })),

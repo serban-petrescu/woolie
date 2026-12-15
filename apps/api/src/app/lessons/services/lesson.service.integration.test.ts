@@ -61,7 +61,7 @@ describe('LessonService seed sync against Postgres', () => {
     const seed = uniqueSeed('served');
     await service.syncSeedSkills([seed]);
 
-    const active = await service.activeSkills();
+    const active = await service.active('skill');
 
     expect(active.filter((lesson) => lesson.name === seed.name)).toHaveLength(1);
     expect(active.every((lesson) => lesson.status === 'active')).toBe(true);

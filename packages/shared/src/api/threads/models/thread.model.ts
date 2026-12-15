@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { lessonResponseSchema } from '../../lessons/models/lesson.model.ts';
+
 const BODY_MAX_LENGTH = 64_000;
 const TITLE_MAX_LENGTH = 200;
 
@@ -36,11 +38,16 @@ export const threadIdParamsSchema = z.object({
 
 export const replyRequestSchema = threadIdParamsSchema.extend({
   message: z.string().min(1).max(BODY_MAX_LENGTH),
+  // Proposals on this thread the reply settles; the reply text is the reason.
+  approve: z.array(z.string().min(1)).default([]),
+  reject: z.array(z.string().min(1)).default([]),
 });
 
 export const threadDetailResponseSchema = z.object({
   thread: threadResponseSchema,
   messages: z.array(messageResponseSchema),
+  // Every lesson proposed on this thread, in any status, with its exact text.
+  proposals: z.array(lessonResponseSchema),
 });
 
 export const listThreadsResponseSchema = z.object({

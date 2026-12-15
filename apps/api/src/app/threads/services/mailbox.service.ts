@@ -11,6 +11,8 @@ import { isTaskAbandoned } from '../utils/abandoned-task.util.ts';
 
 const logger = getAppLogger('mailbox');
 
+type TurnRepositories = Omit<MailboxRepositories, 'lessons'>;
+
 // One mailbox per thread. `step` is the only place a turn starts: it claims every pending message
 // into a new task when the thread is idle, then dispatches the runtime after the claim commits.
 export class MailboxService {
@@ -87,7 +89,7 @@ export class MailboxService {
   // A worker that dies before completing would hold the thread forever. Once the active task is older
   // than any worker can run, fail it in the claiming transaction so the new message starts a fresh turn.
   // A late completion from that worker is then rejected as stale by the fenced release.
-  private async recoverAbandoned(repositories: MailboxRepositories, activeTaskId: string): Promise<boolean> {
+  private async recoverAbandoned(repositories: TurnRepositories, activeTaskId: string): Promise<boolean> {
     const task = await repositories.tasks.findById(activeTaskId);
     if (!task || !isTaskAbandoned(task, this.now())) {
       return false;
@@ -101,7 +103,7 @@ export class MailboxService {
 
   // Assumes the caller already released the thread from `task`.
   private async finish(
-    { threads, messages, tasks }: MailboxRepositories,
+    { threads, messages, tasks }: TurnRepositories,
     task: Task,
     completion: TaskCompletion,
   ): Promise<void> {

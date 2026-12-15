@@ -1,3 +1,4 @@
+import type { ProposeLessonRequest } from '@woolie/shared/api/agent/models/agent.model';
 import { SECRET_NAMES } from '@woolie/shared/constants/secret.constant';
 import { newId } from '@woolie/shared/utils/id.util';
 
@@ -9,6 +10,7 @@ import type { GithubAppPort } from '../../common/integrations/github/github-app.
 import type { GithubOidcVerifier } from '../../common/integrations/github/github-oidc-verifier.service.ts';
 import { modelGatewaySecretSchema } from '../../common/models/secret-config.model.ts';
 import { InvalidArgumentsError, NotFoundError, UnauthorizedError } from '../../common/utils/errors.ts';
+import type { Lesson, LessonStatus } from '../../lessons/models/lesson.model.ts';
 import type { LessonService } from '../../lessons/services/lesson.service.ts';
 import type { MailboxUnitOfWork } from '../../threads/models/mailbox-unit-of-work.model.ts';
 import type { MailboxService } from '../../threads/services/mailbox.service.ts';
@@ -85,12 +87,13 @@ export class AgentService {
         };
       },
     );
-    const [session, gateway, worker, githubToken, skills] = await Promise.all([
+    const [session, gateway, worker, githubToken, skills, memories] = await Promise.all([
       this.deps.sessions.urlsFor(thread.id, task.id, previousSessionKey),
       this.deps.secrets.read(SECRET_NAMES.modelGateway, modelGatewaySecretSchema),
       this.deps.github.worker(),
       this.deps.github.installationToken(AGENT_INSTALLATION_PERMISSIONS),
-      this.deps.lessons.activeSkills(),
+      this.deps.lessons.active('skill'),
+      this.deps.lessons.active('memory'),
     ]);
     return {
       task,
@@ -100,6 +103,7 @@ export class AgentService {
       session,
       model: { provider: MODEL_PROVIDER, model: gateway.smartModel, baseUrl: gateway.baseUrl, apiKey: gateway.apiKey },
       skills,
+      memories,
       github: {
         token: githubToken.token,
         repository: `${worker.owner}/${worker.repository}`,
@@ -125,6 +129,23 @@ export class AgentService {
 
   replyCount(claims: TaskTokenClaims): Promise<number> {
     return this.deps.unitOfWork.run(({ messages }) => messages.countAuthoredBy(claims.taskId));
+  }
+
+  // A turn may only propose; the lesson takes effect when a human approves it on this thread.
+  proposeLesson(claims: TaskTokenClaims, request: ProposeLessonRequest): Promise<Lesson> {
+    return this.deps.lessons.propose({
+      taskId: claims.taskId,
+      threadId: claims.threadId,
+      kind: request.kind,
+      name: request.name,
+      description: request.description,
+      bodyText: request.body,
+      supersedesLessonId: request.replaces,
+    });
+  }
+
+  listLearnedLessons(status?: LessonStatus): Promise<Lesson[]> {
+    return this.deps.lessons.listLearned(status);
   }
 
   writeLogs(claims: TaskTokenClaims, events: readonly AgentLogEvent[]): Promise<void> {

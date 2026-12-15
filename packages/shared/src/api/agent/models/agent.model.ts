@@ -1,6 +1,13 @@
 import { z } from 'zod';
 
-import { skillResponseSchema } from '../../lessons/models/lesson.model.ts';
+import {
+  lessonBodySchema,
+  lessonDescriptionSchema,
+  lessonKindSchema,
+  lessonNameSchema,
+  lessonResponseSchema,
+  skillResponseSchema,
+} from '../../lessons/models/lesson.model.ts';
 import { messageResponseSchema } from '../../threads/models/thread.model.ts';
 
 const BODY_MAX_LENGTH = 64_000;
@@ -31,6 +38,8 @@ export const currentTaskResponseSchema = z.object({
   model: modelTierSchema,
   // Every active skill; the worker installs exactly these and nothing from the checkout.
   skills: z.array(skillResponseSchema),
+  // Every active memory; the worker writes them as files and lists them by title in the system prompt.
+  memories: z.array(skillResponseSchema),
   github: z.object({
     token: z.string(),
     repository: z.string(),
@@ -70,8 +79,30 @@ export const completeTaskRequestSchema = z.object({
   error: z.string().max(2000).optional(),
 });
 
+export const proposeLessonRequestSchema = z.object({
+  kind: lessonKindSchema,
+  name: lessonNameSchema,
+  description: lessonDescriptionSchema,
+  body: lessonBodySchema,
+  // The active version this proposal replaces; omitted for a new lesson.
+  replaces: z.string().optional(),
+});
+
+export const proposeLessonResponseSchema = z.object({
+  lesson: lessonResponseSchema,
+});
+
+export const listLessonsRequestSchema = z.object({
+  status: z.enum(['proposed', 'active', 'rejected']).optional(),
+});
+
+export const listLessonsResponseSchema = z.object({
+  lessons: z.array(lessonResponseSchema),
+});
+
 export const emptyResponseSchema = z.object({});
 
 export type CurrentTaskResponse = z.infer<typeof currentTaskResponseSchema>;
 export type CompleteTaskRequest = z.infer<typeof completeTaskRequestSchema>;
 export type AgentLogsRequest = z.infer<typeof agentLogsRequestSchema>;
+export type ProposeLessonRequest = z.infer<typeof proposeLessonRequestSchema>;

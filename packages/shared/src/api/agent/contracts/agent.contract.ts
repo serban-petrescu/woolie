@@ -10,6 +10,10 @@ import {
   emptyResponseSchema,
   exchangeGithubOidcRequestSchema,
   exchangeGithubOidcResponseSchema,
+  listLessonsRequestSchema,
+  listLessonsResponseSchema,
+  proposeLessonRequestSchema,
+  proposeLessonResponseSchema,
 } from '../models/agent.model.ts';
 
 // The agent plane: called by a running worker, authenticated by a task token scoped to one task.
@@ -40,6 +44,18 @@ export const agentContract = {
     .route({ method: 'POST', path: '/agent/v1/task/logs', summary: "Append agent events to the task's log" })
     .input(agentLogsRequestSchema)
     .output(emptyResponseSchema),
+  proposeLesson: oc
+    .route({
+      method: 'POST',
+      path: '/agent/v1/lessons',
+      summary: 'Propose a skill or memory; it takes effect only if a human approves it',
+    })
+    .input(proposeLessonRequestSchema)
+    .output(proposeLessonResponseSchema),
+  listLessons: oc
+    .route({ method: 'GET', path: '/agent/v1/lessons', summary: 'Learned lessons, including rejected ones' })
+    .input(listLessonsRequestSchema)
+    .output(listLessonsResponseSchema),
   complete: oc
     .route({ method: 'POST', path: '/agent/v1/task/complete', summary: 'Finish the task and release its thread' })
     .input(completeTaskRequestSchema)

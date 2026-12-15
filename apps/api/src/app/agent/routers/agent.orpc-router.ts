@@ -2,6 +2,7 @@ import { implement } from '@orpc/server';
 import { agentContract } from '@woolie/shared/api/agent/contracts/agent.contract';
 
 import type { ApiContext } from '../../common/orpc/context.ts';
+import { toInstallableLesson, toLessonResponse } from '../../lessons/utils/lesson-response.util.ts';
 import { toMessageResponse } from '../../threads/utils/thread-response.util.ts';
 import type { TaskTokenMiddleware } from '../middleware/task-token.middleware.ts';
 import type { AgentService } from '../services/agent.service.ts';
@@ -27,11 +28,8 @@ export function buildAgentOrpcRouter(agentService: AgentService, taskAuthenticat
           uploadKey: current.session.uploadKey,
         },
         model: current.model,
-        skills: current.skills.map((skill) => ({
-          name: skill.name,
-          description: skill.description,
-          body: skill.bodyText,
-        })),
+        skills: current.skills.map(toInstallableLesson),
+        memories: current.memories.map(toInstallableLesson),
         github: current.github,
       };
     }),
@@ -43,6 +41,12 @@ export function buildAgentOrpcRouter(agentService: AgentService, taskAuthenticat
       await agentService.writeLogs(context.task, input.events);
       return {};
     }),
+    proposeLesson: authed.proposeLesson.handler(async ({ input, context }) => ({
+      lesson: toLessonResponse(await agentService.proposeLesson(context.task, input)),
+    })),
+    listLessons: authed.listLessons.handler(async ({ input }) => ({
+      lessons: (await agentService.listLearnedLessons(input.status)).map(toLessonResponse),
+    })),
     complete: authed.complete.handler(async ({ input, context }) => {
       await agentService.complete(context.task, input);
       return {};

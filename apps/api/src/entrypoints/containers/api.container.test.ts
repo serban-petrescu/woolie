@@ -1,7 +1,9 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { describe, expect, it } from 'vitest';
 
+import { TaskTokenService } from '../../app/agent/services/task-token.service.ts';
 import * as entities from '../../app/common/entities/all-entities.ts';
+import type { SecretReader } from '../../app/common/integrations/aws/secret-config.service.ts';
 import type { TokenVerifier } from '../../app/common/integrations/cognito/cognito-token-verifier.service.ts';
 import { apiEnvironmentSchema } from '../../app/common/models/api-environment.model.ts';
 import { EnvironmentService } from '../../app/common/services/environment.service.ts';
@@ -22,6 +24,10 @@ const environment = new EnvironmentService(apiEnvironmentSchema, {
   AGENT_LOG_GROUP: 'woolie-test-agent',
 });
 
+const fixedSecrets: SecretReader = {
+  read: (_name, schema) => Promise.resolve(schema.parse({ signingKey: 'k'.repeat(48) })),
+};
+
 const unreachable = (): Promise<never> => Promise.reject(new Error('must not be called by these tests'));
 
 const rejectingVerifier: TokenVerifier = {
@@ -35,7 +41,7 @@ const app = buildApiApp({
   tokenVerifier: rejectingVerifier,
   taskDispatcher: new NoopTaskDispatcherService(),
   // Only the task-token signing key is read; a fixed test key lets real token verification run.
-  secrets: { read: (_name, schema) => Promise.resolve(schema.parse({ signingKey: 'k'.repeat(48) })) },
+  secrets: fixedSecrets,
   github: { worker: unreachable, installationToken: unreachable, dispatchWorkflow: unreachable },
   githubOidc: { verify: () => Promise.reject(new UnauthorizedError('invalid GitHub token')) },
 });
@@ -64,8 +70,23 @@ describe('api routing', () => {
     expect((await app.request(path)).status).toBe(401);
   });
 
-  it('rejects a human token on the agent plane', async () => {
-    const response = await app.request('/agent/v1/task', { headers: { authorization: 'Bearer human-id-token' } });
+  it.each(['/agent/v1/task', '/agent/v1/lessons'])('rejects a human token on the agent plane at %s', async (path) => {
+    const response = await app.request(path, { headers: { authorization: 'Bearer human-id-token' } });
+    expect(response.status).toBe(401);
+  });
+
+  // Only a human settles a lesson: the reply route is on the human plane, so a task token never reaches it.
+  it('rejects a task token on the route that approves lessons', async () => {
+    const taskToken = await new TaskTokenService(fixedSecrets).issue({
+      taskId: 'tsk_1',
+      threadId: 'k7m2p9x4q2',
+      ownerUserId: 'usr_1',
+    });
+    const response = await app.request('/v1/threads/k7m2p9x4q2/messages', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${taskToken}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ message: 'approve', approve: ['les_1'] }),
+    });
     expect(response.status).toBe(401);
   });
 

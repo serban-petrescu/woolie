@@ -60,7 +60,13 @@ export function buildApiApp(deps: ApiDependencies): Hono {
   const userService = new UserService(new UserRepository(db), new SpaceOnboardingService(spaceService));
   const unitOfWork = new DrizzleMailboxUnitOfWork(db);
   const mailboxService = new MailboxService(unitOfWork, taskDispatcher);
-  const threadService = new ThreadService(unitOfWork, mailboxService, spaceService);
+  const lessonService = new LessonService(new DrizzleLessonUnitOfWork(db));
+  const threadService = new ThreadService({
+    unitOfWork,
+    mailbox: mailboxService,
+    spaces: spaceService,
+    lessons: lessonService,
+  });
   const taskTokens = new TaskTokenService(secrets);
   const agentService = new AgentService({
     unitOfWork,
@@ -71,7 +77,7 @@ export function buildApiApp(deps: ApiDependencies): Hono {
     sessions: new SessionStoreService(environment.get('SESSION_BUCKET'), region),
     logs: new AgentLogService(environment.get('AGENT_LOG_GROUP'), region),
     secrets,
-    lessons: new LessonService(new DrizzleLessonUnitOfWork(db)),
+    lessons: lessonService,
     oidcAudience: githubOidcAudience(environment.get('WOOLIE_ENV')),
   });
   const authenticated = createAuthenticationMiddleware(tokenVerifier, userService);

@@ -23,6 +23,8 @@ export interface PiHostOptions {
   sessionFile: string;
   model: ModelTier;
   skillsDir: string;
+  // Appended to Pi's system prompt; a resumed session receives the difference, never a second copy.
+  appendSystemPrompt: string[];
   onEvent: (kind: string, data: Record<string, unknown>) => void;
 }
 
@@ -71,6 +73,7 @@ export class PiHostService {
       // Only the skills the platform installed: nothing the checkout ships under .pi/ or .agents/ is loaded.
       noSkills: true,
       additionalSkillPaths: [options.skillsDir],
+      appendSystemPrompt: options.appendSystemPrompt,
       noExtensions: true,
       noPromptTemplates: true,
       noThemes: true,
