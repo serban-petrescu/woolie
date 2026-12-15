@@ -3,7 +3,7 @@ import { agentContract } from '@woolie/shared/api/agent/contracts/agent.contract
 
 import type { ApiContext } from '../../common/orpc/context.ts';
 import { toInstallableLesson, toLessonResponse } from '../../lessons/utils/lesson-response.util.ts';
-import { toMessageResponse } from '../../threads/utils/thread-response.util.ts';
+import { toMessageResponse, toThreadDetailResponse } from '../../threads/utils/thread-response.util.ts';
 import type { TaskTokenMiddleware } from '../middleware/task-token.middleware.ts';
 import type { AgentService } from '../services/agent.service.ts';
 
@@ -46,6 +46,23 @@ export function buildAgentOrpcRouter(agentService: AgentService, taskAuthenticat
     })),
     listLessons: authed.listLessons.handler(async ({ input }) => ({
       lessons: (await agentService.listLearnedLessons(input.status)).map(toLessonResponse),
+    })),
+    thread: authed.thread.handler(async ({ input }) => {
+      const detail = await agentService.readThread(input.threadId);
+      return {
+        ...toThreadDetailResponse(detail),
+        tasks: detail.tasks.map((task) => ({
+          id: task.id,
+          status: task.status,
+          errorText: task.errorText,
+          hasSession: task.sessionKey !== null,
+          createdAt: task.createdAt.toISOString(),
+          finishedAt: task.finishedAt?.toISOString() ?? null,
+        })),
+      };
+    }),
+    session: authed.session.handler(async ({ input }) => ({
+      downloadUrl: await agentService.sessionUrl(input.taskId),
     })),
     complete: authed.complete.handler(async ({ input, context }) => {
       await agentService.complete(context.task, input);

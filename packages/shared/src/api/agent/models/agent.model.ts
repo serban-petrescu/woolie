@@ -8,7 +8,7 @@ import {
   lessonResponseSchema,
   skillResponseSchema,
 } from '../../lessons/models/lesson.model.ts';
-import { messageResponseSchema } from '../../threads/models/thread.model.ts';
+import { messageResponseSchema, threadDetailResponseSchema } from '../../threads/models/thread.model.ts';
 
 const BODY_MAX_LENGTH = 64_000;
 const LOG_BATCH_MAX = 500;
@@ -98,6 +98,33 @@ export const listLessonsRequestSchema = z.object({
 
 export const listLessonsResponseSchema = z.object({
   lessons: z.array(lessonResponseSchema),
+});
+
+export const agentThreadParamsSchema = z.object({
+  threadId: z.string().min(1),
+});
+
+// What reflection reads about any thread in the household: its messages, its proposals, and every turn it ran.
+export const agentThreadResponseSchema = threadDetailResponseSchema.extend({
+  tasks: z.array(
+    z.object({
+      id: z.string(),
+      status: z.enum(['queued', 'running', 'succeeded', 'failed']),
+      errorText: z.string().nullable(),
+      hasSession: z.boolean(),
+      createdAt: z.iso.datetime(),
+      finishedAt: z.iso.datetime().nullable(),
+    }),
+  ),
+});
+
+export const agentSessionParamsSchema = z.object({
+  taskId: z.string().min(1),
+});
+
+export const agentSessionResponseSchema = z.object({
+  // Short-lived and read-only; the transcript is Pi's session JSONL for that one turn.
+  downloadUrl: z.url(),
 });
 
 export const emptyResponseSchema = z.object({});

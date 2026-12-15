@@ -5,6 +5,10 @@ import {
   agentRepliesResponseSchema,
   agentReplyRequestSchema,
   agentReplyResponseSchema,
+  agentSessionParamsSchema,
+  agentSessionResponseSchema,
+  agentThreadParamsSchema,
+  agentThreadResponseSchema,
   completeTaskRequestSchema,
   currentTaskResponseSchema,
   emptyResponseSchema,
@@ -56,6 +60,19 @@ export const agentContract = {
     .route({ method: 'GET', path: '/agent/v1/lessons', summary: 'Learned lessons, including rejected ones' })
     .input(listLessonsRequestSchema)
     .output(listLessonsResponseSchema),
+  // Reads span the household: every member sees every thread, and so does the agent working for them.
+  thread: oc
+    .route({ method: 'GET', path: '/agent/v1/threads/{threadId}', summary: 'Any thread with its turns' })
+    .input(agentThreadParamsSchema)
+    .output(agentThreadResponseSchema),
+  session: oc
+    .route({
+      method: 'GET',
+      path: '/agent/v1/tasks/{taskId}/session',
+      summary: 'A read-only link to the transcript a finished turn saved',
+    })
+    .input(agentSessionParamsSchema)
+    .output(agentSessionResponseSchema),
   complete: oc
     .route({ method: 'POST', path: '/agent/v1/task/complete', summary: 'Finish the task and release its thread' })
     .input(completeTaskRequestSchema)

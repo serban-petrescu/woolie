@@ -65,6 +65,7 @@ function createFakes() {
     claimStart: vi.fn<TaskRepositoryPort['claimStart']>().mockResolvedValue(true),
     recordSession: vi.fn<TaskRepositoryPort['recordSession']>().mockResolvedValue(),
     findLatestSessionKey: vi.fn<TaskRepositoryPort['findLatestSessionKey']>(),
+    listByThread: vi.fn<TaskRepositoryPort['listByThread']>().mockResolvedValue([]),
   } satisfies TaskRepositoryPort;
   const threads = {
     insert: vi.fn<ThreadRepositoryPort['insert']>(),
@@ -98,6 +99,7 @@ function createFakes() {
     dispatchWorkflow: vi.fn<GithubAppPort['dispatchWorkflow']>(),
   } satisfies GithubAppPort;
   const mailbox = { complete: vi.fn().mockResolvedValue({ kind: 'completed' }) };
+  const sessions = { urlsFor: vi.fn(), downloadUrlFor: vi.fn().mockResolvedValue('https://s3.example/session') };
   const tokens = new TaskTokenService(secrets);
   const service = new AgentService({
     unitOfWork,
@@ -105,14 +107,15 @@ function createFakes() {
     tokens,
     oidc,
     github,
-    sessions: { urlsFor: vi.fn() },
+    sessions,
     logs: { write: vi.fn() },
     secrets,
     lessons: new LessonService({ run: (work) => work(lessons) }),
+    threads: { show: vi.fn() },
     oidcAudience: 'woolie-test',
     now: () => NOW,
   });
-  return { service, tasks, oidc, mailbox, tokens };
+  return { service, tasks, oidc, mailbox, tokens, sessions };
 }
 
 describe('AgentService.exchangeGithubOidc', () => {
@@ -173,5 +176,23 @@ describe('AgentService.complete', () => {
     ).rejects.toThrow('does not belong');
     expect(tasks.recordSession).not.toHaveBeenCalled();
     expect(mailbox.complete).not.toHaveBeenCalled();
+  });
+});
+
+describe('AgentService.sessionUrl', () => {
+  it('links to the session a turn recorded, on any thread', async () => {
+    const { service, tasks, sessions } = createFakes();
+    tasks.findById.mockResolvedValue({ ...task, id: 'tsk_other', sessionKey: 'sessions/otherthread/tsk_other.jsonl' });
+
+    await expect(service.sessionUrl('tsk_other')).resolves.toBe('https://s3.example/session');
+    expect(sessions.downloadUrlFor).toHaveBeenCalledWith('sessions/otherthread/tsk_other.jsonl');
+  });
+
+  it('refuses a task that saved no session', async () => {
+    const { service, tasks, sessions } = createFakes();
+    tasks.findById.mockResolvedValue({ ...task, sessionKey: null });
+
+    await expect(service.sessionUrl(task.id)).rejects.toThrow('no saved session');
+    expect(sessions.downloadUrlFor).not.toHaveBeenCalled();
   });
 });

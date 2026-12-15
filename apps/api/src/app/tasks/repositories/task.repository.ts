@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull } from 'drizzle-orm';
 
 import type { DatabaseExecutor } from '../../common/models/database.model.ts';
 import { tasksTable } from '../entities/task.entity.ts';
@@ -50,6 +50,14 @@ export class TaskRepository implements TaskRepositoryPort {
       .orderBy(desc(tasksTable.createdAt))
       .limit(1);
     return row?.sessionKey ?? undefined;
+  }
+
+  listByThread(threadId: string): Promise<Task[]> {
+    return this.db
+      .select()
+      .from(tasksTable)
+      .where(eq(tasksTable.threadId, threadId))
+      .orderBy(asc(tasksTable.createdAt), asc(tasksTable.id));
   }
 
   async finish(

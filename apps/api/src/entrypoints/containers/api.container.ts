@@ -78,6 +78,7 @@ export function buildApiApp(deps: ApiDependencies): Hono {
     logs: new AgentLogService(environment.get('AGENT_LOG_GROUP'), region),
     secrets,
     lessons: lessonService,
+    threads: threadService,
     oidcAudience: githubOidcAudience(environment.get('WOOLIE_ENV')),
   });
   const authenticated = createAuthenticationMiddleware(tokenVerifier, userService);

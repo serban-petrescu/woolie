@@ -12,7 +12,9 @@ import { modelGatewaySecretSchema } from '../../common/models/secret-config.mode
 import { InvalidArgumentsError, NotFoundError, UnauthorizedError } from '../../common/utils/errors.ts';
 import type { Lesson, LessonStatus } from '../../lessons/models/lesson.model.ts';
 import type { LessonService } from '../../lessons/services/lesson.service.ts';
+import type { Task } from '../../tasks/models/task.model.ts';
 import type { MailboxUnitOfWork } from '../../threads/models/mailbox-unit-of-work.model.ts';
+import type { ThreadReader, ThreadWithMessages } from '../../threads/models/thread-view.model.ts';
 import type { MailboxService } from '../../threads/services/mailbox.service.ts';
 import { owesReply } from '../../threads/utils/reply-obligation.util.ts';
 import type { AgentLogEvent } from '../models/agent-log.model.ts';
@@ -33,6 +35,7 @@ export interface AgentServiceDependencies {
   logs: AgentLogSink;
   secrets: SecretReader;
   lessons: LessonService;
+  threads: ThreadReader;
   // The OIDC audience GitHub must have minted the token for: this API's own URL.
   oidcAudience: string;
   now?: () => Date;
@@ -146,6 +149,22 @@ export class AgentService {
 
   listLearnedLessons(status?: LessonStatus): Promise<Lesson[]> {
     return this.deps.lessons.listLearned(status);
+  }
+
+  // Any thread in the household, not only this task's: reflection reads the work it learns from.
+  async readThread(threadId: string): Promise<ThreadWithMessages & { tasks: Task[] }> {
+    const detail = await this.deps.threads.show(threadId);
+    const tasks = await this.deps.unitOfWork.run(({ tasks: repository }) => repository.listByThread(threadId));
+    return { ...detail, tasks };
+  }
+
+  // Only a session a turn recorded is reachable, so the URL can never point outside the session prefix.
+  async sessionUrl(taskId: string): Promise<string> {
+    const task = await this.deps.unitOfWork.run(({ tasks }) => tasks.findById(taskId));
+    if (!task?.sessionKey) {
+      throw new NotFoundError(`task ${taskId} has no saved session`);
+    }
+    return this.deps.sessions.downloadUrlFor(task.sessionKey);
   }
 
   writeLogs(claims: TaskTokenClaims, events: readonly AgentLogEvent[]): Promise<void> {

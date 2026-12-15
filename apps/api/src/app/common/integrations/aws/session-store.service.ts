@@ -14,6 +14,8 @@ export interface SessionUrls {
 
 export interface SessionStore {
   urlsFor(threadId: string, taskId: string, previousKey: string | undefined): Promise<SessionUrls>;
+  // A read-only URL for a session a finished turn recorded; reflection reads other threads' transcripts this way.
+  downloadUrlFor(sessionKey: string): Promise<string>;
 }
 
 // The worker has no AWS credentials; it reads and writes sessions only through these short-lived URLs.
@@ -39,5 +41,11 @@ export class SessionStoreService implements SessionStore {
         })
       : undefined;
     return { uploadUrl, uploadKey, downloadUrl };
+  }
+
+  downloadUrlFor(sessionKey: string): Promise<string> {
+    return getSignedUrl(this.s3, new GetObjectCommand({ Bucket: this.bucket, Key: sessionKey }), {
+      expiresIn: SESSION_URL_TTL_SECONDS,
+    });
   }
 }

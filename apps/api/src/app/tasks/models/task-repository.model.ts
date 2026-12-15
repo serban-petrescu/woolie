@@ -9,6 +9,7 @@ export interface TaskRepositoryPort {
   recordSession(taskId: string, sessionKey: string): Promise<void>;
   // The most recent finished turn on the thread that saved a session, if any.
   findLatestSessionKey(threadId: string): Promise<string | undefined>;
+  listByThread(threadId: string): Promise<Task[]>;
   finish(
     taskId: string,
     status: Extract<TaskStatus, 'succeeded' | 'failed'>,

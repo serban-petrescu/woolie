@@ -66,7 +66,12 @@ describe('api routing', () => {
     expect(response.status).toBe(401);
   });
 
-  it.each(['/agent/v1/task', '/agent/v1/task/replies'])('rejects %s without a task token', async (path) => {
+  it.each([
+    '/agent/v1/task',
+    '/agent/v1/task/replies',
+    '/agent/v1/threads/k7m2p9x4q2',
+    '/agent/v1/tasks/tsk_1/session',
+  ])('rejects %s without a task token', async (path) => {
     expect((await app.request(path)).status).toBe(401);
   });
 

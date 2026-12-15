@@ -1,9 +1,12 @@
 import { Command, Option } from 'commander';
 import { readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
 
 import { waiEnvironmentSchema } from './models/worker-environment.model.ts';
 import { createAgentApiClient } from './services/agent-api-client.service.ts';
+import { downloadSession } from './services/session-transfer.service.ts';
 
 // The agent's only door to the platform. Every call carries the task token, so `wai` acts as this task alone.
 function client() {
@@ -44,6 +47,30 @@ program
   .action(async () => {
     const current = await client().currentTask();
     console.log(JSON.stringify({ task: current.task, thread: current.thread, owesReply: current.owesReply }, null, 2));
+  });
+
+const thread = program.command('thread').description('Read any thread in the household');
+
+thread
+  .command('show')
+  .description('Print a thread: messages, proposed lessons, and every turn with its task id')
+  .argument('<threadId>')
+  .action(async (threadId: string) => {
+    console.log(JSON.stringify(await client().thread({ threadId }), null, 2));
+  });
+
+const session = program.command('session').description("Read a finished turn's transcript");
+
+session
+  .command('get')
+  .description("Download a turn's Pi transcript (JSONL, often large) to a file and print its path")
+  .argument('<taskId>')
+  .option('-o, --out <path>', 'where to write it (default: a temp file named after the task)')
+  .action(async (taskId: string, options: { out?: string }) => {
+    const { downloadUrl } = await client().session({ taskId });
+    const out = options.out ?? join(tmpdir(), `woolie-session-${taskId}.jsonl`);
+    await downloadSession(downloadUrl, out);
+    console.log(out);
   });
 
 const lesson = program.command('lesson').description('Propose and list learned skills and memories');
