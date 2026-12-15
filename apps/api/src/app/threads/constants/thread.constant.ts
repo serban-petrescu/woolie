@@ -1,7 +1,6 @@
-// How a message or thread reached Woolie. Each new channel adds a value here and to the CHECK constraints.
-export const CHANNELS = ['cli'] as const;
+import { AUTHOR_KINDS, CHANNELS } from '@woolie/shared/constants/thread.constant';
 
-export const AUTHOR_KINDS = ['human', 'agent', 'system'] as const;
+export { AUTHOR_KINDS, CHANNELS };
 
 export type Channel = (typeof CHANNELS)[number];
 export type AuthorKind = (typeof AUTHOR_KINDS)[number];

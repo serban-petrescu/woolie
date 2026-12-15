@@ -78,7 +78,8 @@ function createFakes() {
   } satisfies ThreadRepositoryPort;
   const messages = {
     insert: vi.fn<MessageRepositoryPort['insert']>(),
-    listByThread: vi.fn<MessageRepositoryPort['listByThread']>(),
+    listLatestByThread: vi.fn<MessageRepositoryPort['listLatestByThread']>(),
+    countByThread: vi.fn<MessageRepositoryPort['countByThread']>(),
     listPending: vi.fn<MessageRepositoryPort['listPending']>(),
     claimForTask: vi.fn<MessageRepositoryPort['claimForTask']>(),
     listClaimedBy: vi.fn<MessageRepositoryPort['listClaimedBy']>(),
@@ -140,6 +141,14 @@ describe('AgentService.exchangeGithubOidc', () => {
       { workflow_ref: 'mallory/woolie/.github/workflows/woolie-worker.yml@refs/heads/main' },
     ],
     ['another run of the right workflow', { run_id: '9002' }],
+    [
+      "another branch's copy of the workflow",
+      {
+        workflow_ref: 'serban/woolie/.github/workflows/woolie-worker.yml@refs/heads/feature',
+        ref: 'refs/heads/feature',
+      },
+    ],
+    ['a run whose ref differs from the workflow ref', { ref: 'refs/heads/feature' }],
   ])('refuses a token from %s', async (_label, override) => {
     const { service, oidc, tasks } = createFakes();
     oidc.verify.mockResolvedValue({ ...VALID_CLAIMS, ...override });

@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, isNull, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, ne } from 'drizzle-orm';
 
 import type { DatabaseExecutor } from '../../common/models/database.model.ts';
 import { messagesTable } from '../entities/message.entity.ts';
@@ -20,13 +20,23 @@ export class MessageRepository implements MessageRepositoryPort {
     return row;
   }
 
-  listByThread(threadId: string, limit: number): Promise<Message[]> {
-    return this.db
+  // The newest messages, oldest first: the end of a long thread is where its corrections usually are.
+  async listLatestByThread(threadId: string, limit: number): Promise<Message[]> {
+    const newestFirst = await this.db
       .select()
       .from(messagesTable)
       .where(eq(messagesTable.threadId, threadId))
-      .orderBy(asc(messagesTable.createdAt), asc(messagesTable.id))
+      .orderBy(desc(messagesTable.createdAt), desc(messagesTable.id))
       .limit(limit);
+    return newestFirst.reverse();
+  }
+
+  async countByThread(threadId: string): Promise<number> {
+    const [row] = await this.db
+      .select({ total: count() })
+      .from(messagesTable)
+      .where(eq(messagesTable.threadId, threadId));
+    return row?.total ?? 0;
   }
 
   listPending(threadId: string): Promise<Message[]> {

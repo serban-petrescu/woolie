@@ -55,8 +55,13 @@ export class AgentService {
     const claims = await this.deps.oidc.verify(oidcToken, this.deps.oidcAudience);
     const worker = await this.deps.github.worker();
     const expectedWorkflow = `${worker.owner}/${worker.repository}/.github/workflows/${worker.workflow}@`;
-    if (claims.repository_id !== worker.repositoryId || !claims.workflow_ref.startsWith(expectedWorkflow)) {
-      throw new UnauthorizedError('the token does not come from the worker workflow');
+    // The ref matters as much as the path: another branch's copy of the workflow is different code.
+    const fromWorkerWorkflow =
+      claims.repository_id === worker.repositoryId &&
+      claims.workflow_ref === `${expectedWorkflow}refs/heads/${worker.ref}` &&
+      claims.ref === `refs/heads/${worker.ref}`;
+    if (!fromWorkerWorkflow) {
+      throw new UnauthorizedError('the token does not come from the worker workflow on its configured branch');
     }
     return this.deps.unitOfWork.run(async ({ tasks, threads }) => {
       const task = await tasks.findById(taskId);

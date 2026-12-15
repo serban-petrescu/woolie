@@ -1,11 +1,12 @@
 import { z } from 'zod';
 
+import { AUTHOR_KINDS } from '../../../constants/thread.constant.ts';
 import { lessonResponseSchema } from '../../lessons/models/lesson.model.ts';
 
 const BODY_MAX_LENGTH = 64_000;
 const TITLE_MAX_LENGTH = 200;
 
-export const authorKindSchema = z.enum(['human', 'agent', 'system']);
+export const authorKindSchema = z.enum(AUTHOR_KINDS);
 
 export const messageResponseSchema = z.object({
   id: z.string(),
@@ -46,6 +47,8 @@ export const replyRequestSchema = threadIdParamsSchema.extend({
 export const threadDetailResponseSchema = z.object({
   thread: threadResponseSchema,
   messages: z.array(messageResponseSchema),
+  // True when older messages exist beyond the newest ones returned.
+  truncated: z.boolean(),
   // Every lesson proposed on this thread, in any status, with its exact text.
   proposals: z.array(lessonResponseSchema),
 });

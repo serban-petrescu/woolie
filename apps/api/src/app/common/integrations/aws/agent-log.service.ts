@@ -6,6 +6,7 @@ import {
 } from '@aws-sdk/client-cloudwatch-logs';
 
 import type { AgentLogEvent } from '../../../agent/models/agent-log.model.ts';
+import { splitIntoBatches, truncateMessage } from '../../utils/log-batch.util.ts';
 
 export interface AgentLogSink {
   write(taskId: string, events: readonly AgentLogEvent[]): Promise<void>;
@@ -26,15 +27,14 @@ export class AgentLogService implements AgentLogSink {
       return;
     }
     await this.ensureStream(taskId);
-    await this.logs.send(
-      new PutLogEventsCommand({
-        logGroupName: this.logGroupName,
-        logStreamName: taskId,
-        logEvents: [...events]
-          .sort((a, b) => a.timestamp - b.timestamp)
-          .map((event) => ({ timestamp: event.timestamp, message: JSON.stringify(event) })),
-      }),
-    );
+    const lines = [...events]
+      .sort((a, b) => a.timestamp - b.timestamp)
+      .map((event) => ({ timestamp: event.timestamp, message: truncateMessage(JSON.stringify(event)) }));
+    for (const batch of splitIntoBatches(lines)) {
+      await this.logs.send(
+        new PutLogEventsCommand({ logGroupName: this.logGroupName, logStreamName: taskId, logEvents: batch }),
+      );
+    }
   }
 
   private async ensureStream(taskId: string): Promise<void> {
