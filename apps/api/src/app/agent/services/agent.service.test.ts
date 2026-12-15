@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SecretReader } from '../../common/integrations/aws/secret-config.service.ts';
 import type { GithubAppPort } from '../../common/integrations/github/github-app.service.ts';
 import type { GithubOidcVerifier } from '../../common/integrations/github/github-oidc-verifier.service.ts';
-import type { LessonRepositoryPort } from '../../lessons/models/lesson-repository.model.ts';
 import { LessonService } from '../../lessons/services/lesson.service.ts';
+import { createLessonRepositoryFake } from '../../lessons/utils/lesson-repository.fake.ts';
 import type { TaskRepositoryPort } from '../../tasks/models/task-repository.model.ts';
 import type { Task } from '../../tasks/models/task.model.ts';
 import type { MailboxRepositories, MailboxUnitOfWork } from '../../threads/models/mailbox-unit-of-work.model.ts';
@@ -83,7 +83,8 @@ function createFakes() {
     listClaimedBy: vi.fn<MessageRepositoryPort['listClaimedBy']>(),
     countAuthoredBy: vi.fn<MessageRepositoryPort['countAuthoredBy']>(),
   } satisfies MessageRepositoryPort;
-  const repositories: MailboxRepositories = { threads, messages, tasks };
+  const lessons = createLessonRepositoryFake();
+  const repositories: MailboxRepositories = { threads, messages, tasks, lessons };
   const unitOfWork: MailboxUnitOfWork = { run: (work) => work(repositories) };
   const secrets: SecretReader = {
     read: (_name, schema) => Promise.resolve(schema.parse({ signingKey: 's'.repeat(48) })),
@@ -97,11 +98,6 @@ function createFakes() {
     dispatchWorkflow: vi.fn<GithubAppPort['dispatchWorkflow']>(),
   } satisfies GithubAppPort;
   const mailbox = { complete: vi.fn().mockResolvedValue({ kind: 'completed' }) };
-  const lessons = {
-    listActive: vi.fn<LessonRepositoryPort['listActive']>().mockResolvedValue([]),
-    insert: vi.fn<LessonRepositoryPort['insert']>(),
-    deactivate: vi.fn<LessonRepositoryPort['deactivate']>(),
-  } satisfies LessonRepositoryPort;
   const tokens = new TaskTokenService(secrets);
   const service = new AgentService({
     unitOfWork,

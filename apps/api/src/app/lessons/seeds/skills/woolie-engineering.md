@@ -14,3 +14,5 @@ You run inside a checkout of the repository. `AGENTS.md` at its root is the auth
 5. Reply on the thread with the pull request link. A human reviews and merges; you never merge.
 
 If a check fails for a reason you cannot fix, say exactly which check, the error, and what you tried.
+
+Ask a human only when you are genuinely blocked. Bundle your questions, make each one answerable in a word, and say what you will do if no one answers.

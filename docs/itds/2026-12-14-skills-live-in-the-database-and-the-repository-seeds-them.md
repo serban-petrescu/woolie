@@ -22,5 +22,5 @@ Learned skills will live in the database, because a skill learned from a persona
 
 - Deploying a seed change takes effect on the next turn after the migration runner finishes.
 - Skills can no longer be added by committing a `SKILL.md` anywhere else in the repository.
-- Learned skills will need their own sync rule, so the seed sync never retires them.
+- The seed sync touches only seed rows (those no task proposed), so learned lessons survive every deploy. How learned lessons are proposed and approved is in [a lesson becomes durable only through a human reply](./2026-12-15-a-lesson-becomes-durable-only-through-a-human-reply.md).
 - `apps/api/src/app/lessons/utils/seed-skill.util.test.ts` fails the build if a seed file is not bundled or does not parse as a skill Pi would load.

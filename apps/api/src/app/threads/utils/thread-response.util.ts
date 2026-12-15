@@ -4,6 +4,7 @@ import type {
   ThreadResponse,
 } from '@woolie/shared/api/threads/models/thread.model';
 
+import { toLessonResponse } from '../../lessons/utils/lesson-response.util.ts';
 import type { Message } from '../models/message.model.ts';
 import type { ThreadWithMessages } from '../models/thread-view.model.ts';
 import type { Thread } from '../models/thread.model.ts';
@@ -30,6 +31,10 @@ export function toMessageResponse(message: Message): MessageResponse {
   };
 }
 
-export function toThreadDetailResponse({ thread, messages }: ThreadWithMessages): ThreadDetailResponse {
-  return { thread: toThreadResponse(thread), messages: messages.map(toMessageResponse) };
+export function toThreadDetailResponse({ thread, messages, proposals }: ThreadWithMessages): ThreadDetailResponse {
+  return {
+    thread: toThreadResponse(thread),
+    messages: messages.map(toMessageResponse),
+    proposals: proposals.map(toLessonResponse),
+  };
 }

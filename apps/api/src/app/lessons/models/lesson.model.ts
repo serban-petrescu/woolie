@@ -12,7 +12,7 @@ export const newLessonSchema = createInsertSchema(lessonsTable, refinements);
 
 export type Lesson = z.infer<typeof lessonSchema>;
 export type NewLesson = z.infer<typeof newLessonSchema>;
-export type { LessonKind, LessonStatus } from '../constants/lesson.constant.ts';
+export type { LessonKind, LessonStatus, SettledLessonStatus } from '../constants/lesson.constant.ts';
 
 // A seed skill as the repository defines it: the content of one version, before it has an id.
 export interface SkillSeed {
@@ -25,4 +25,26 @@ export interface SeedSyncResult {
   inserted: number;
   superseded: number;
   retired: number;
+}
+
+export interface LessonProposal {
+  taskId: string;
+  threadId: string;
+  kind: z.infer<typeof refinements.kind>;
+  name: string;
+  description: string;
+  bodyText: string;
+  supersedesLessonId?: string | undefined;
+}
+
+// The settlement a human reply carries; both lists name proposals on the reply's thread.
+export interface LessonSettlement {
+  approve: readonly string[];
+  reject: readonly string[];
+}
+
+export interface LessonDecision {
+  decidedByUserId: string;
+  decidedAt: Date;
+  resolutionMessageId: string;
 }

@@ -12,5 +12,6 @@ export interface AgentTaskContext {
   session: SessionUrls;
   model: { provider: string; model: string; baseUrl: string; apiKey: string };
   skills: Lesson[];
+  memories: Lesson[];
   github: { token: string; repository: string; commitName: string; commitEmail: string };
 }

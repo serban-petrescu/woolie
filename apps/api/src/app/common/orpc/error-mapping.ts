@@ -1,7 +1,7 @@
 import { ORPCError } from '@orpc/server';
 
 import { toLoggableError } from '../utils/error-log.util.ts';
-import { InvalidArgumentsError, NotFoundError, UnauthorizedError } from '../utils/errors.ts';
+import { ConflictError, InvalidArgumentsError, NotFoundError, UnauthorizedError } from '../utils/errors.ts';
 import { getAppLogger } from '../utils/logger.util.ts';
 
 const logger = getAppLogger('orpc-errors');
@@ -16,6 +16,9 @@ export function toOrpcError(error: unknown): unknown {
   }
   if (error instanceof InvalidArgumentsError) {
     return new ORPCError('BAD_REQUEST', { message: error.message });
+  }
+  if (error instanceof ConflictError) {
+    return new ORPCError('CONFLICT', { message: error.message });
   }
   if (error instanceof UnauthorizedError) {
     return new ORPCError('UNAUTHORIZED');

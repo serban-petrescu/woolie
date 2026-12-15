@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { createLessonRepositoryFake } from '../../lessons/utils/lesson-repository.fake.ts';
 import type { TaskDispatcher } from '../../tasks/models/task-dispatcher.model.ts';
 import type { TaskRepositoryPort } from '../../tasks/models/task-repository.model.ts';
 import type { Task } from '../../tasks/models/task.model.ts';
@@ -81,7 +82,7 @@ function createFakes() {
     recordSession: vi.fn<TaskRepositoryPort['recordSession']>(),
     findLatestSessionKey: vi.fn<TaskRepositoryPort['findLatestSessionKey']>(),
   } satisfies TaskRepositoryPort;
-  const repositories: MailboxRepositories = { threads, messages, tasks };
+  const repositories: MailboxRepositories = { threads, messages, tasks, lessons: createLessonRepositoryFake() };
   const unitOfWork: MailboxUnitOfWork = { run: (work) => work(repositories) };
   const dispatcher = { dispatch: vi.fn<TaskDispatcher['dispatch']>().mockResolvedValue() } satisfies TaskDispatcher;
   return { threads, messages, tasks, dispatcher, service: new MailboxService(unitOfWork, dispatcher, () => NOW) };

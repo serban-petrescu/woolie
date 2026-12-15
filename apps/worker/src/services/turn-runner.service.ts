@@ -8,6 +8,7 @@ import { modelErrorOf } from '../utils/turn-outcome.util.ts';
 import { buildTurnPrompt } from '../utils/turn-prompt.util.ts';
 import type { AgentApiClient } from './agent-api-client.service.ts';
 import { AgentLogBufferService } from './agent-log-buffer.service.ts';
+import { buildMemoryIndex, installMemories } from './memory-installer.service.ts';
 import { PiHostService } from './pi-host.service.ts';
 import { downloadSession, uploadSession } from './session-transfer.service.ts';
 import { installSkills } from './skill-installer.service.ts';
@@ -38,6 +39,9 @@ export class TurnRunnerService {
       const sessionFile = join(this.options.agentDir, 'session.jsonl');
       const skillsDir = join(this.options.agentDir, 'skills');
       installSkills(skillsDir, current.skills);
+      const memoriesDir = join(this.options.agentDir, 'memories');
+      installMemories(memoriesDir, current.memories);
+      const memoryIndex = buildMemoryIndex(memoriesDir, current.memories);
       await downloadSession(current.session.downloadUrl, sessionFile);
       const session = await pi.start({
         workdir: this.options.workdir,
@@ -45,6 +49,7 @@ export class TurnRunnerService {
         sessionFile,
         model: current.model,
         skillsDir,
+        appendSystemPrompt: memoryIndex ? [memoryIndex] : [],
         onEvent: (kind, data) => {
           logs.push(kind, data);
         },

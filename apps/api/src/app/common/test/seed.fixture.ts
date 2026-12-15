@@ -1,6 +1,7 @@
 import { newId, newRootThreadId } from '@woolie/shared/utils/id.util';
 
 import { spacesTable } from '../../spaces/entities/space.entity.ts';
+import { tasksTable } from '../../tasks/entities/task.entity.ts';
 import { messagesTable } from '../../threads/entities/message.entity.ts';
 import { threadsTable } from '../../threads/entities/thread.entity.ts';
 import { userPiiTable } from '../../users/entities/user-pii.entity.ts';
@@ -34,5 +35,11 @@ export async function seedHumanMessage(db: Database, threadId: string, authorUse
   await db
     .insert(messagesTable)
     .values({ id, threadId, authorKind: 'human', authorUserId, sourceChannel: 'cli', bodyText: 'hi' });
+  return id;
+}
+
+export async function seedTask(db: Database, threadId: string): Promise<string> {
+  const id = newId('task');
+  await db.insert(tasksTable).values({ id, threadId });
   return id;
 }
