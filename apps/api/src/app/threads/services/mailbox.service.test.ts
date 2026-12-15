@@ -81,6 +81,7 @@ function createFakes() {
     claimStart: vi.fn<TaskRepositoryPort['claimStart']>(),
     recordSession: vi.fn<TaskRepositoryPort['recordSession']>(),
     findLatestSessionKey: vi.fn<TaskRepositoryPort['findLatestSessionKey']>(),
+    listByThread: vi.fn<TaskRepositoryPort['listByThread']>().mockResolvedValue([]),
   } satisfies TaskRepositoryPort;
   const repositories: MailboxRepositories = { threads, messages, tasks, lessons: createLessonRepositoryFake() };
   const unitOfWork: MailboxUnitOfWork = { run: (work) => work(repositories) };

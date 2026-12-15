@@ -9,6 +9,11 @@ export interface ThreadWithMessages {
   proposals: Lesson[];
 }
 
+// What the agent plane needs from threads: reading one, the same way a household member does.
+export interface ThreadReader {
+  show(threadId: string): Promise<ThreadWithMessages>;
+}
+
 export interface NewThreadRequest {
   authorUserId: string;
   channel: Channel;

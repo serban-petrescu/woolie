@@ -6,7 +6,7 @@ import type { SpaceService } from '../../spaces/services/space.service.ts';
 import { THREAD_LIST_LIMIT, THREAD_MESSAGES_LIMIT } from '../constants/thread.constant.ts';
 import type { MailboxUnitOfWork } from '../models/mailbox-unit-of-work.model.ts';
 import type { Message } from '../models/message.model.ts';
-import type { NewThreadRequest, ReplyRequest, ThreadWithMessages } from '../models/thread-view.model.ts';
+import type { NewThreadRequest, ReplyRequest, ThreadReader, ThreadWithMessages } from '../models/thread-view.model.ts';
 import type { Thread } from '../models/thread.model.ts';
 import type { MailboxService } from './mailbox.service.ts';
 
@@ -19,7 +19,7 @@ export interface ThreadServiceDependencies {
 }
 
 // Every household member sees every thread and may write to it; the creator owns it and is accountable for it.
-export class ThreadService {
+export class ThreadService implements ThreadReader {
   private readonly deps: ThreadServiceDependencies;
   private readonly now: () => Date;
 
