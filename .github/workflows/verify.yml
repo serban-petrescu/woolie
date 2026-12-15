@@ -26,6 +26,21 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
 
+  # The operator deploys from Windows and the agent only runs on Linux, so Windows-only breakage (shell quoting in
+  # bundling hooks, drive-relative paths) must fail here rather than in review. Integration tests need Linux containers.
+  check-windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+
   integration:
     runs-on: ubuntu-latest
     timeout-minutes: 15
