@@ -9,6 +9,8 @@ import { SpaceRepository } from '../../spaces/repositories/space.repository.ts';
 import { SpaceService } from '../../spaces/services/space.service.ts';
 import { TaskRepository } from '../../tasks/repositories/task.repository.ts';
 import { NoopTaskDispatcherService } from '../../tasks/services/noop-task-dispatcher.service.ts';
+import { THREAD_MESSAGES_LIMIT } from '../constants/thread.constant.ts';
+import { messagesTable } from '../entities/message.entity.ts';
 import { DrizzleMailboxUnitOfWork } from '../repositories/mailbox-unit-of-work.repository.ts';
 import { MailboxService } from './mailbox.service.ts';
 import { ThreadService } from './thread.service.ts';
@@ -44,10 +46,33 @@ describe('reading a finished thread, against Postgres', () => {
     const turns = await new TaskRepository(db).listByThread(threadId);
 
     expect(detail.messages).toHaveLength(1);
+    expect(detail.truncated).toBe(false);
     expect(detail.proposals.map((lesson) => lesson.id)).toEqual([proposal.id]);
     expect(turns.map((task) => [task.id, task.sessionKey !== null])).toEqual([
       [first, true],
       [second, false],
     ]);
+  });
+
+  it('returns the newest messages of a long thread, oldest first, and says older ones exist', async () => {
+    const { threadId, userId } = await seedThread(db);
+    const start = Date.parse('2026-12-01T00:00:00Z');
+    const ids = Array.from({ length: THREAD_MESSAGES_LIMIT + 5 }, (_, index) => ({
+      id: newId('message'),
+      threadId,
+      authorKind: 'human' as const,
+      authorUserId: userId,
+      sourceChannel: 'cli' as const,
+      bodyText: `message ${String(index)}`,
+      createdAt: new Date(start + index * 1000),
+    }));
+    await db.insert(messagesTable).values(ids);
+
+    const detail = await threads.show(threadId);
+
+    expect(detail.truncated).toBe(true);
+    expect(detail.messages).toHaveLength(THREAD_MESSAGES_LIMIT);
+    expect(detail.messages.at(0)?.bodyText).toBe('message 5');
+    expect(detail.messages.at(-1)?.bodyText).toBe(`message ${String(THREAD_MESSAGES_LIMIT + 4)}`);
   });
 });

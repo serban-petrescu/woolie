@@ -27,11 +27,15 @@ export function formatProposal(lesson: LessonResponse): string {
 }
 
 export function formatThreadDetail(
-  { thread, messages, proposals }: ThreadDetailResponse,
+  { thread, messages, truncated, proposals }: ThreadDetailResponse,
   viewerUserId: string,
 ): string {
   const header = `${thread.id}${thread.title ? `  ${toTerminalSafeText(thread.title)}` : ''}${thread.busy ? '  (woolie is working)' : ''}`;
-  const sections = [header, ...messages.map((message) => formatMessage(message, viewerUserId))];
+  const sections = [header];
+  if (truncated) {
+    sections.push('(older messages not shown)');
+  }
+  sections.push(...messages.map((message) => formatMessage(message, viewerUserId)));
   if (proposals.length > 0) {
     sections.push(
       `Proposed lessons (settle with \`woolie reply ${thread.id} --approve <id> --reject <id> -m "why"\`):`,

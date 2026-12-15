@@ -67,7 +67,8 @@ function createFakes() {
     insert: vi
       .fn<MessageRepositoryPort['insert']>()
       .mockImplementation((message) => Promise.resolve({ ...pendingMessage, ...message })),
-    listByThread: vi.fn<MessageRepositoryPort['listByThread']>(),
+    listLatestByThread: vi.fn<MessageRepositoryPort['listLatestByThread']>(),
+    countByThread: vi.fn<MessageRepositoryPort['countByThread']>(),
     listPending: vi.fn<MessageRepositoryPort['listPending']>().mockResolvedValue([pendingMessage]),
     claimForTask: vi.fn<MessageRepositoryPort['claimForTask']>().mockResolvedValue(),
     listClaimedBy: vi.fn<MessageRepositoryPort['listClaimedBy']>(),

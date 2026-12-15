@@ -46,7 +46,7 @@ export class ThreadService implements ThreadReader {
         sourceChannel: request.channel,
         bodyText: request.bodyText,
       });
-      return { thread, messages: [message], proposals: [] };
+      return { thread, messages: [message], truncated: false, proposals: [] };
     });
     await this.deps.mailbox.step(created.thread.id);
     return created;
@@ -86,7 +86,8 @@ export class ThreadService implements ThreadReader {
     const thread = await this.get(threadId);
     return this.deps.unitOfWork.run(async ({ messages, lessons }) => ({
       thread,
-      messages: await messages.listByThread(threadId, THREAD_MESSAGES_LIMIT),
+      messages: await messages.listLatestByThread(threadId, THREAD_MESSAGES_LIMIT),
+      truncated: (await messages.countByThread(threadId)) > THREAD_MESSAGES_LIMIT,
       proposals: await lessons.listProposedOnThread(threadId),
     }));
   }

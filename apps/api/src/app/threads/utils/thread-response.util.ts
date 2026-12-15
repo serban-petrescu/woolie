@@ -31,10 +31,16 @@ export function toMessageResponse(message: Message): MessageResponse {
   };
 }
 
-export function toThreadDetailResponse({ thread, messages, proposals }: ThreadWithMessages): ThreadDetailResponse {
+export function toThreadDetailResponse({
+  thread,
+  messages,
+  truncated,
+  proposals,
+}: ThreadWithMessages): ThreadDetailResponse {
   return {
     thread: toThreadResponse(thread),
     messages: messages.map(toMessageResponse),
+    truncated,
     proposals: proposals.map(toLessonResponse),
   };
 }

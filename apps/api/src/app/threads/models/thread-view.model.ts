@@ -6,6 +6,8 @@ import type { Thread } from './thread.model.ts';
 export interface ThreadWithMessages {
   thread: Thread;
   messages: Message[];
+  // True when older messages exist beyond the ones returned.
+  truncated: boolean;
   proposals: Lesson[];
 }
 

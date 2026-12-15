@@ -65,7 +65,9 @@ export class PiHostService {
     }
 
     // Woolie's platform owns retries, so a failed model call fails the turn visibly instead of retrying silently.
-    const settingsManager = SettingsManager.inMemory({ retry: { enabled: false } });
+    // The checkout is untrusted input: a branch must not be able to swap the agent's system prompt (.pi/SYSTEM.md),
+    // add extensions or packages (.pi/settings.json), or slip in skills (.agents/skills). AGENTS.md still loads.
+    const settingsManager = SettingsManager.inMemory({ retry: { enabled: false } }, { projectTrusted: false });
     const resourceLoader = new DefaultResourceLoader({
       cwd: options.workdir,
       agentDir: options.agentDir,

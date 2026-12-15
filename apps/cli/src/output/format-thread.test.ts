@@ -27,6 +27,7 @@ describe('formatThreadDetail', () => {
             createdAt: '2026-12-14T10:00:00.000Z',
           },
         ],
+        truncated: false,
         proposals: [],
       },
       'usr_1',
@@ -41,6 +42,7 @@ describe('formatThreadDetail', () => {
       {
         thread,
         messages: [],
+        truncated: false,
         proposals: [
           {
             id: 'les_1',

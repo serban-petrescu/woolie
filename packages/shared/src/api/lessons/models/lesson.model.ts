@@ -3,13 +3,15 @@ import { z } from 'zod';
 import {
   LESSON_BODY_MAX_LENGTH,
   LESSON_DESCRIPTION_MAX_LENGTH,
+  LESSON_KINDS,
   LESSON_NAME_MAX_LENGTH,
   LESSON_NAME_PATTERN,
+  LESSON_STATUSES,
 } from '../../../constants/lesson.constant.ts';
 
 export const lessonNameSchema = z.string().max(LESSON_NAME_MAX_LENGTH).regex(LESSON_NAME_PATTERN);
-export const lessonKindSchema = z.enum(['skill', 'memory']);
-export const lessonStatusSchema = z.enum(['proposed', 'active', 'rejected', 'superseded', 'retired']);
+export const lessonKindSchema = z.enum(LESSON_KINDS);
+export const lessonStatusSchema = z.enum(LESSON_STATUSES);
 export const lessonDescriptionSchema = z.string().trim().min(1).max(LESSON_DESCRIPTION_MAX_LENGTH);
 export const lessonBodySchema = z.string().trim().min(1).max(LESSON_BODY_MAX_LENGTH);
 

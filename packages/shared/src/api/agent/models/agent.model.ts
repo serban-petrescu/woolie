@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { TASK_STATUSES } from '../../../constants/task.constant.ts';
 import {
   lessonBodySchema,
   lessonDescriptionSchema,
@@ -109,7 +110,7 @@ export const agentThreadResponseSchema = threadDetailResponseSchema.extend({
   tasks: z.array(
     z.object({
       id: z.string(),
-      status: z.enum(['queued', 'running', 'succeeded', 'failed']),
+      status: z.enum(TASK_STATUSES),
       errorText: z.string().nullable(),
       hasSession: z.boolean(),
       createdAt: z.iso.datetime(),
