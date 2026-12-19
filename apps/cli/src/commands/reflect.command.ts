@@ -1,26 +1,29 @@
 import { isThreadId } from '@woolie/shared/utils/id.util';
 import { Command } from 'commander';
 
-import { REFLECTION_SPACE, reflectionRequest } from '../constants/reflection.constant.ts';
+import { REFLECTION_SPACE, reflectionRequest, reflectionTitle } from '../constants/reflection.constant.ts';
 import { CliError } from '../errors/cli-error.ts';
 import { withErrorHandling } from '../errors/with-error-handling.ts';
 import type { WoolieContext } from '../woolie-context.ts';
 
-export function reflectCommand(context: WoolieContext): Command {
+export function reflectCommand(context: Pick<WoolieContext, 'authenticatedClient'>): Command {
   return new Command('reflect')
-    .description('Start a thread where Woolie reflects on finished work and proposes lessons for you to settle')
-    .argument('<threadId>', 'the thread whose work to learn from')
+    .description('Start one thread where Woolie reflects on finished work and proposes lessons for you to settle')
+    .argument('<threadId...>', 'the threads whose work to learn from, together')
     .action(
-      withErrorHandling(async (threadId: string) => {
-        if (!isThreadId(threadId)) {
-          throw new CliError(`${threadId} is not a thread id.`);
+      withErrorHandling(async (givenIds: string[]) => {
+        const threadIds = [...new Set(givenIds)];
+        const malformed = threadIds.filter((threadId) => !isThreadId(threadId));
+        if (malformed.length > 0) {
+          throw new CliError(`Not thread ids: ${malformed.join(', ')}.`);
         }
         const client = context.authenticatedClient();
-        await client.threads.get({ threadId });
+        // Every thread must exist before the reflection thread is created, so a typo never leaves a half-made reflection.
+        await Promise.all(threadIds.map((threadId) => client.threads.get({ threadId })));
         const detail = await client.threads.create({
           space: REFLECTION_SPACE,
-          title: `Reflection on ${threadId}`,
-          message: reflectionRequest([threadId]),
+          title: reflectionTitle(threadIds),
+          message: reflectionRequest(threadIds),
         });
         console.log(detail.thread.id);
       }),

@@ -35,6 +35,10 @@ Most reflections find nothing worth keeping. Saying so is a good result.
 3. When you need to know why a turn did what it did, `wai session get <taskId>` downloads its transcript and prints the path. Transcripts are large; search them rather than reading them whole.
 4. `wai lesson ls` shows every learned lesson, including rejected ones. Read the active ones before proposing anything.
 
+## Several threads
+
+When you are given several threads, reflect on them as one body of work, not one at a time. Gather every thread before proposing anything, then look for the principles that recur across them: a correction repeated in two threads is stronger evidence than either alone, and the same reason behind different corrections is one principle, not two. Propose each principle once, with an evidence line for every thread that shows it. A principle seen in only one of the threads still counts if it clears the bar.
+
 ## Reinforce before adding
 
 When an episode fits a principle that is already active, propose a replacement of that lesson (`--replaces <lessonId>`, same name) that adds the new evidence or sharpens the wording. Add a new lesson only for a principle nothing active covers. A small set of strong principles beats a long list of narrow ones.
@@ -78,6 +82,6 @@ What holds unless the person explicitly narrows it, and the narrowings they have
 
 ## Reply
 
-Reply once on this thread. For each proposal, give its id, the principle, and why you believe the person holds it. List what you considered and set aside, one line each, and any question you need answered. If you found nothing, say that and why.
+Reply once on this thread. For each proposal, give its id, the principle, the threads it came from, and why you believe the person holds it. List what you considered and set aside, one line each, and any question you need answered. If you found nothing, say that and why.
 
 When a person answers your reflection with feedback, treat it as the strongest evidence you have: rewrite your proposals from it, quote it in the evidence, and propose the new versions on this thread.
