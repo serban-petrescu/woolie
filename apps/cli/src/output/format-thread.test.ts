@@ -88,9 +88,7 @@ describe('formatThreadDetail', () => {
       },
       'usr_1',
     );
-    expect(output).toContain(
-      'les_1  memory verdict-first  (withdrawn by woolie, replaced or no longer proposed)\n\nles_2',
-    );
+    expect(output).toContain('les_1  memory verdict-first  (withdrawn by woolie)\n\nles_2');
     expect(output).toContain('les_2  memory verdict-first  (rejected by a household member)');
   });
 });

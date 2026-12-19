@@ -26,6 +26,8 @@ interface ToolResult {
 // A resumed session still holds the text of every skill it read on earlier turns, and the model follows that text.
 // A skill is stale when the last text the session read of it is no longer part of what is installed now, or when it
 // is no longer installed. Containment rather than equality, because a read may cover only part of the file.
+// Only reads through Pi's `read` tool are tracked, not `cat` in bash: the skill index in Pi's system prompt tells the
+// model to load a skill with `read`, so that is how skills enter the session.
 export function findStaleSkills(
   messages: readonly unknown[],
   options: { workdir: string; skillsDir: string; skills: Skills },

@@ -21,7 +21,8 @@ const STATUS_LABELS: Record<LessonResponse['status'], string> = {
   proposed: 'awaiting your decision',
   active: 'approved',
   rejected: 'rejected by a household member',
-  withdrawn: 'withdrawn by woolie, replaced or no longer proposed',
+  // Why it was withdrawn (replaced by a revision or dropped) is in Woolie's reply on the thread.
+  withdrawn: 'withdrawn by woolie',
   superseded: 'approved, since superseded',
   retired: 'retired',
 };

@@ -1,12 +1,13 @@
 import { renderSkillDocument } from '@woolie/shared/utils/skill-document.util';
-import { join } from 'node:path';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { findStaleSkills } from './stale-skill.util.ts';
 
-const workdir = join('/', 'work', 'repo');
-const skillsDir = join('/', 'work', '.woolie-agent', 'skills');
-const skillPath = join(skillsDir, 'woolie-reflection', 'SKILL.md');
+// Built with resolve, as the code builds them, so they carry a drive letter on Windows.
+const workdir = resolve('/', 'work', 'repo');
+const skillsDir = resolve('/', 'work', '.woolie-agent', 'skills');
+const skillPath = resolve(skillsDir, 'woolie-reflection', 'SKILL.md');
 const before = { name: 'woolie-reflection', description: 'How to reflect.', body: '# Reflect\n\nPropose episodes.' };
 const after = { ...before, body: '# Reflect\n\nPropose principles.' };
 

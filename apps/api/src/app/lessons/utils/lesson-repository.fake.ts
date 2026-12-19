@@ -14,6 +14,6 @@ export function createLessonRepositoryFake() {
     insert: vi.fn<LessonRepositoryPort['insert']>(),
     deactivate: vi.fn<LessonRepositoryPort['deactivate']>().mockResolvedValue(true),
     settle: vi.fn<LessonRepositoryPort['settle']>().mockResolvedValue(true),
-    withdraw: vi.fn<LessonRepositoryPort['withdraw']>().mockResolvedValue(true),
+    withdraw: vi.fn<LessonRepositoryPort['withdraw']>().mockResolvedValue(undefined),
   } satisfies LessonRepositoryPort;
 }

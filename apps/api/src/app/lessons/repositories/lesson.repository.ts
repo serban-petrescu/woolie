@@ -100,12 +100,12 @@ export class LessonRepository implements LessonRepositoryPort {
     return updated.length > 0;
   }
 
-  async withdraw(id: string): Promise<boolean> {
-    const updated = await this.db
+  async withdraw(id: string): Promise<Lesson | undefined> {
+    const [row] = await this.db
       .update(lessonsTable)
       .set({ status: 'withdrawn' })
       .where(and(eq(lessonsTable.id, id), eq(lessonsTable.status, 'proposed')))
-      .returning({ id: lessonsTable.id });
-    return updated.length > 0;
+      .returning();
+    return row;
   }
 }

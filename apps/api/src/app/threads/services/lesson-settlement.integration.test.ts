@@ -206,9 +206,10 @@ describe('settling lessons through a human reply, against Postgres', () => {
     const rejected = await proposeMemory(taskId, threadId, uniqueName('rejected'));
     await reply(threadId, userId, { reject: [rejected.id] });
 
-    await lessons.withdraw({ taskId, threadId, lessonId: withdrawn.id });
+    const returned = await lessons.withdraw({ taskId, threadId, lessonId: withdrawn.id });
 
-    expect(await lessonRow(withdrawn.id)).toMatchObject({ status: 'withdrawn', decidedByUserId: null });
+    expect(returned).toEqual(await lessonRow(withdrawn.id));
+    expect(returned).toMatchObject({ status: 'withdrawn', decidedByUserId: null });
     expect(await lessonRow(rejected.id)).toMatchObject({ status: 'rejected', decidedByUserId: userId });
     expect((await lessons.listLearned('withdrawn')).map((lesson) => lesson.id)).toContain(withdrawn.id);
     expect((await lessons.active('memory')).map((lesson) => lesson.id)).not.toContain(withdrawn.id);

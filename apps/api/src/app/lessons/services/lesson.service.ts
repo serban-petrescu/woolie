@@ -122,8 +122,7 @@ export class LessonService {
       if (own.status !== 'proposed') {
         throw new ConflictError(`lesson ${own.id} is already ${own.status}`);
       }
-      await withdrawOrThrow(lessons, own);
-      return { ...own, status: 'withdrawn' };
+      return withdrawOrThrow(lessons, own);
     });
   }
 
@@ -166,10 +165,12 @@ async function pendingDraftOnThread(
   return draft?.status === 'proposed' ? draft : undefined;
 }
 
-async function withdrawOrThrow(lessons: LessonRepositoryPort, draft: Lesson): Promise<void> {
-  if (!(await lessons.withdraw(draft.id))) {
+async function withdrawOrThrow(lessons: LessonRepositoryPort, draft: Lesson): Promise<Lesson> {
+  const withdrawn = await lessons.withdraw(draft.id);
+  if (!withdrawn) {
     throw new ConflictError(`lesson ${draft.id} was settled before it could be withdrawn`);
   }
+  return withdrawn;
 }
 
 async function approve(lessons: LessonRepositoryPort, proposal: Lesson, decision: LessonDecision): Promise<void> {
