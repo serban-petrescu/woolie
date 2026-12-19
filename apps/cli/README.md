@@ -33,7 +33,7 @@ Long messages can be piped through stdin instead of `-m`.
 Woolie learns in separate reflection threads, never in the middle of work:
 
 ```sh
-woolie reflect <thread id>       # starts a reflection thread; prints its id
+woolie reflect <thread id...>    # starts one reflection thread over them all; prints its id
 woolie thread show <reflection>  # lists the proposed lessons with their exact text
 woolie reply <reflection> --approve <lesson id> --reject <lesson id> -m "why"
 ```
