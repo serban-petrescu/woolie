@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { REPLY_REPROMPT_ATTEMPTS } from '../constants/reply.constant.ts';
 import { REPLY_FALLBACK_NOTICE, REPLY_REPROMPT } from '../constants/worker.constant.ts';
+import { findStaleSkills } from '../utils/stale-skill.util.ts';
 import { modelErrorOf } from '../utils/turn-outcome.util.ts';
 import { buildTurnPrompt } from '../utils/turn-prompt.util.ts';
 import type { AgentApiClient } from './agent-api-client.service.ts';
@@ -54,7 +55,12 @@ export class TurnRunnerService {
           logs.push(kind, data);
         },
       });
-      await promptOrThrow(session, buildTurnPrompt(current.batch));
+      const staleSkills = findStaleSkills(session.messages, {
+        workdir: this.options.workdir,
+        skillsDir,
+        skills: current.skills,
+      });
+      await promptOrThrow(session, buildTurnPrompt(current.batch, staleSkills));
       if (current.owesReply) {
         await this.enforceReply(session);
       }

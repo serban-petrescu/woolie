@@ -16,14 +16,27 @@ export function formatMessage(message: MessageResponse, viewerUserId: string): s
   return `[${time}] ${author}:\n${toTerminalSafeText(message.bodyText)}`;
 }
 
-// The full body is shown because approving a lesson stores exactly this text.
+// A withdrawn draft was set aside by Woolie, not by a person, so it must never read like a rejection.
+const STATUS_LABELS: Record<LessonResponse['status'], string> = {
+  proposed: 'awaiting your decision',
+  active: 'approved',
+  rejected: 'rejected by a household member',
+  withdrawn: 'withdrawn by woolie, replaced or no longer proposed',
+  superseded: 'approved, since superseded',
+  retired: 'retired',
+};
+
+// The full body of a pending draft is shown because approving it stores exactly this text; a withdrawn draft can
+// no longer be approved, so only its heading is kept.
 export function formatProposal(lesson: LessonResponse): string {
   const replaces = lesson.supersedesLessonId ? `, replaces ${lesson.supersedesLessonId}` : '';
-  return [
-    `${lesson.id}  ${lesson.kind} ${lesson.name}  (${lesson.status}${replaces})`,
-    `description: ${toTerminalSafeText(lesson.description)}`,
-    toTerminalSafeText(lesson.body),
-  ].join('\n');
+  const heading = `${lesson.id}  ${lesson.kind} ${lesson.name}  (${STATUS_LABELS[lesson.status]}${replaces})`;
+  if (lesson.status === 'withdrawn') {
+    return heading;
+  }
+  return [heading, `description: ${toTerminalSafeText(lesson.description)}`, toTerminalSafeText(lesson.body)].join(
+    '\n',
+  );
 }
 
 export function formatThreadDetail(

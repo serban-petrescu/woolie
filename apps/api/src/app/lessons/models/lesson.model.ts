@@ -34,7 +34,14 @@ export interface LessonProposal {
   name: string;
   description: string;
   bodyText: string;
-  supersedesLessonId?: string | undefined;
+  // An active learned lesson to replace, or a pending proposal on this thread to revise.
+  replaces?: string | undefined;
+}
+
+export interface LessonWithdrawalRequest {
+  taskId: string;
+  threadId: string;
+  lessonId: string;
 }
 
 // The settlement a human reply carries; both lists name proposals on the reply's thread.

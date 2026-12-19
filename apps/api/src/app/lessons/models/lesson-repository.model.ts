@@ -20,6 +20,8 @@ export interface LessonRepositoryPort {
   deactivate(id: string, status: 'superseded' | 'retired'): Promise<boolean>;
   // Settles a proposal only if it is still proposed; false means it was settled already.
   settle(id: string, status: SettledLessonStatus, decision: LessonDecision): Promise<boolean>;
+  // Withdraws a proposal only if it is still proposed; false means a human settled it first.
+  withdraw(id: string): Promise<boolean>;
 }
 
 // Runs work against a repository bound to one transaction, retrying the whole callback on write conflicts.

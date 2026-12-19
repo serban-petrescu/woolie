@@ -11,15 +11,21 @@ import type {
   LessonProposal,
   LessonSettlement,
   LessonStatus,
+  LessonWithdrawalRequest,
   SeedSyncResult,
   SkillSeed,
 } from '../models/lesson.model.ts';
 
 const logger = getAppLogger('lessons');
 
-type ReplacementRequest = Pick<LessonProposal, 'kind' | 'name' | 'supersedesLessonId'>;
+interface ReplacementRequest {
+  kind: LessonKind;
+  name: string;
+  supersedesLessonId?: string | undefined;
+}
 
-// Lessons change only two ways: the repository syncs seeds, and a human settles what a turn proposed.
+// Lessons change only two ways: the repository syncs seeds, and a human settles what a turn proposed. A turn may
+// withdraw a pending proposal of its thread, which never makes anything take effect.
 export class LessonService {
   private readonly unitOfWork: LessonUnitOfWork;
 
@@ -71,12 +77,25 @@ export class LessonService {
   }
 
   // A proposal changes nothing the agent sees until a human approves it, so these checks only give early
-  // feedback; approval re-checks everything against the state at that moment.
+  // feedback; approval re-checks everything against the state at that moment. Replacing a pending proposal of
+  // this thread revises it: the draft is withdrawn and the revision replaces whatever the draft would have.
   propose(proposal: LessonProposal): Promise<Lesson> {
     return this.unitOfWork.run(async (lessons) => {
-      await assertReplaceable(lessons, proposal);
-      if (proposal.kind === 'memory' && !proposal.supersedesLessonId) {
+      const draft = proposal.replaces
+        ? await pendingDraftOnThread(lessons, proposal.threadId, proposal.replaces)
+        : undefined;
+      const supersedesLessonId = draft ? (draft.supersedesLessonId ?? undefined) : proposal.replaces;
+      if (draft && (draft.kind !== proposal.kind || draft.name !== proposal.name)) {
+        throw new InvalidArgumentsError(
+          `a revision keeps the ${draft.kind} kind and the name ${draft.name}; withdraw ${draft.id} and propose anew`,
+        );
+      }
+      await assertReplaceable(lessons, { kind: proposal.kind, name: proposal.name, supersedesLessonId });
+      if (proposal.kind === 'memory' && !supersedesLessonId) {
         await assertMemoryBudget(lessons);
+      }
+      if (draft) {
+        await withdrawOrThrow(lessons, draft);
       }
       return lessons.insert({
         id: newId('lesson'),
@@ -86,8 +105,25 @@ export class LessonService {
         bodyText: proposal.bodyText,
         status: 'proposed',
         proposedByTaskId: proposal.taskId,
-        supersedesLessonId: proposal.supersedesLessonId ?? null,
+        supersedesLessonId: supersedesLessonId ?? null,
       });
+    });
+  }
+
+  // Only a pending proposal of the same thread can be withdrawn; the row is kept so the history stays readable.
+  withdraw(request: LessonWithdrawalRequest): Promise<Lesson> {
+    return this.unitOfWork.run(async (lessons) => {
+      const own = (await lessons.listProposedOnThread(request.threadId)).find(
+        (lesson) => lesson.id === request.lessonId,
+      );
+      if (!own) {
+        throw new InvalidArgumentsError(`lesson ${request.lessonId} was not proposed on thread ${request.threadId}`);
+      }
+      if (own.status !== 'proposed') {
+        throw new ConflictError(`lesson ${own.id} is already ${own.status}`);
+      }
+      await withdrawOrThrow(lessons, own);
+      return { ...own, status: 'withdrawn' };
     });
   }
 
@@ -116,6 +152,23 @@ export class LessonService {
     for (const id of settlement.approve) {
       await approve(lessons, proposalOf(id), decision);
     }
+  }
+}
+
+// The thread's own proposal with this id, if it is still pending. Anything else (an active lesson to replace, or a
+// settled proposal) is left to the replacement checks.
+async function pendingDraftOnThread(
+  lessons: LessonRepositoryPort,
+  threadId: string,
+  id: string,
+): Promise<Lesson | undefined> {
+  const draft = (await lessons.listProposedOnThread(threadId)).find((lesson) => lesson.id === id);
+  return draft?.status === 'proposed' ? draft : undefined;
+}
+
+async function withdrawOrThrow(lessons: LessonRepositoryPort, draft: Lesson): Promise<void> {
+  if (!(await lessons.withdraw(draft.id))) {
+    throw new ConflictError(`lesson ${draft.id} was settled before it could be withdrawn`);
   }
 }
 
@@ -156,6 +209,9 @@ async function assertReplaceable(lessons: LessonRepositoryPort, request: Replace
   }
   if (!target.proposedByTaskId) {
     throw new ConflictError(`${target.name} is a seed skill; seed skills change through a pull request`);
+  }
+  if (target.status === 'proposed') {
+    throw new ConflictError(`lesson ${target.id} is a pending proposal of another thread; only that thread revises it`);
   }
   if (target.status !== 'active') {
     throw new ConflictError(`lesson ${target.id} is ${target.status}, not active`);

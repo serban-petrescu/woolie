@@ -39,12 +39,12 @@ export const lessonsTable = woolieSchema.table(
       'core_lessons_seed_status_check',
       sql`${table.proposedByTaskId} IS NOT NULL OR ${table.status} IN ('active', 'superseded', 'retired')`,
     ),
-    // A learned lesson is decided exactly when it left `proposed`, and only a human decides it.
+    // A learned lesson is decided exactly when a human settled it; a pending or withdrawn proposal has no decider.
     check(
       'core_lessons_decision_check',
       sql`${table.proposedByTaskId} IS NULL
-        OR (${table.status} = 'proposed' AND ${table.decidedByUserId} IS NULL AND ${table.decidedAt} IS NULL AND ${table.resolutionMessageId} IS NULL)
-        OR (${table.status} <> 'proposed' AND ${table.decidedByUserId} IS NOT NULL AND ${table.decidedAt} IS NOT NULL AND ${table.resolutionMessageId} IS NOT NULL)`,
+        OR (${table.status} IN ('proposed', 'withdrawn') AND ${table.decidedByUserId} IS NULL AND ${table.decidedAt} IS NULL AND ${table.resolutionMessageId} IS NULL)
+        OR (${table.status} NOT IN ('proposed', 'withdrawn') AND ${table.decidedByUserId} IS NOT NULL AND ${table.decidedAt} IS NOT NULL AND ${table.resolutionMessageId} IS NOT NULL)`,
     ),
     check(
       'core_lessons_seed_decision_check',

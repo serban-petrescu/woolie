@@ -37,7 +37,7 @@ async function setup() {
   return { threadId, userId, taskId };
 }
 
-function proposeMemory(taskId: string, threadId: string, name: string, supersedesLessonId?: string) {
+function proposeMemory(taskId: string, threadId: string, name: string, replaces?: string) {
   return lessons.propose({
     taskId,
     threadId,
@@ -45,7 +45,7 @@ function proposeMemory(taskId: string, threadId: string, name: string, supersede
     name,
     description: `About ${name}`,
     bodyText: `Body of ${name}`,
-    supersedesLessonId,
+    replaces,
   });
 }
 
@@ -169,10 +169,91 @@ describe('settling lessons through a human reply, against Postgres', () => {
     expect((await lessonRow(proposal.id))?.status).toBe('active');
   });
 
+  it('revises a pending draft in place: the old draft is withdrawn, kept, and has no decider', async () => {
+    const { threadId, taskId } = await setup();
+    const name = uniqueName('revised');
+    const draft = await proposeMemory(taskId, threadId, name);
+    const nextTask = await seedTask(db, threadId);
+
+    const revision = await proposeMemory(nextTask, threadId, name, draft.id);
+
+    expect(await lessonRow(draft.id)).toMatchObject({ status: 'withdrawn', decidedByUserId: null, decidedAt: null });
+    expect((await lessonRow(revision.id))?.status).toBe('proposed');
+    expect((await lessons.proposalsOnThread(threadId)).map((lesson) => lesson.status)).toEqual([
+      'withdrawn',
+      'proposed',
+    ]);
+  });
+
+  it('carries the replaced active version over to a revision of a replacement draft', async () => {
+    const { threadId, userId, taskId } = await setup();
+    const name = uniqueName('revised-replacement');
+    const original = await proposeMemory(taskId, threadId, name);
+    await reply(threadId, userId, { approve: [original.id] });
+    const draft = await proposeMemory(taskId, threadId, name, original.id);
+
+    const revision = await proposeMemory(taskId, threadId, name, draft.id);
+    await reply(threadId, userId, { approve: [revision.id] });
+
+    expect((await lessonRow(original.id))?.status).toBe('superseded');
+    expect((await lessonRow(draft.id))?.status).toBe('withdrawn');
+    expect((await lessonRow(revision.id))?.status).toBe('active');
+  });
+
+  it('withdraws a draft without making anything take effect, and keeps it apart from a rejection', async () => {
+    const { threadId, userId, taskId } = await setup();
+    const withdrawn = await proposeMemory(taskId, threadId, uniqueName('withdrawn'));
+    const rejected = await proposeMemory(taskId, threadId, uniqueName('rejected'));
+    await reply(threadId, userId, { reject: [rejected.id] });
+
+    await lessons.withdraw({ taskId, threadId, lessonId: withdrawn.id });
+
+    expect(await lessonRow(withdrawn.id)).toMatchObject({ status: 'withdrawn', decidedByUserId: null });
+    expect(await lessonRow(rejected.id)).toMatchObject({ status: 'rejected', decidedByUserId: userId });
+    expect((await lessons.listLearned('withdrawn')).map((lesson) => lesson.id)).toContain(withdrawn.id);
+    expect((await lessons.active('memory')).map((lesson) => lesson.id)).not.toContain(withdrawn.id);
+  });
+
+  it('refuses to withdraw or revise a draft from another thread, and changes nothing', async () => {
+    const elsewhere = await setup();
+    const draft = await proposeMemory(elsewhere.taskId, elsewhere.threadId, uniqueName('foreign-draft'));
+    const { threadId, taskId } = await setup();
+
+    await expect(lessons.withdraw({ taskId, threadId, lessonId: draft.id })).rejects.toThrow(InvalidArgumentsError);
+    await expect(proposeMemory(taskId, threadId, draft.name, draft.id)).rejects.toThrow(ConflictError);
+
+    expect((await lessonRow(draft.id))?.status).toBe('proposed');
+  });
+
+  it('refuses to approve a withdrawn draft', async () => {
+    const { threadId, userId, taskId } = await setup();
+    const draft = await proposeMemory(taskId, threadId, uniqueName('approve-withdrawn'));
+    await lessons.withdraw({ taskId, threadId, lessonId: draft.id });
+
+    await expect(reply(threadId, userId, { approve: [draft.id] })).rejects.toThrow(ConflictError);
+
+    expect((await lessonRow(draft.id))?.status).toBe('withdrawn');
+  });
+
+  it('lets exactly one of a concurrent approval and withdrawal win', async () => {
+    const { threadId, userId, taskId } = await setup();
+    const draft = await proposeMemory(taskId, threadId, uniqueName('race-withdraw'));
+
+    const results = await Promise.allSettled([
+      reply(threadId, userId, { approve: [draft.id] }),
+      lessons.withdraw({ taskId, threadId, lessonId: draft.id }),
+    ]);
+
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(['active', 'withdrawn']).toContain((await lessonRow(draft.id))?.status);
+  });
+
   it.each([
     ['an approved learned lesson without a decider', { status: 'active' as const, learned: true, decided: false }],
     ['a pending proposal that already names a decider', { status: 'proposed' as const, learned: true, decided: true }],
     ['a pending proposal that no turn made', { status: 'proposed' as const, learned: false, decided: false }],
+    ['a withdrawn proposal that names a decider', { status: 'withdrawn' as const, learned: true, decided: true }],
+    ['a withdrawn seed', { status: 'withdrawn' as const, learned: false, decided: false }],
   ])('the database rejects %s', async (_label, shape) => {
     const { userId, taskId } = await setup();
     const insert = db.insert(lessonsTable).values({

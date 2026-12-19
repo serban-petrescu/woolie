@@ -61,8 +61,36 @@ describe('formatThreadDetail', () => {
     );
     expect(output).toContain('woolie reply k7m2p9x4q2 --approve <id> --reject <id>');
     expect(output).toContain(
-      'les_1  memory verdict-first  (proposed)\ndescription: Serban wants the verdict first\nLead with the answer.',
+      'les_1  memory verdict-first  (awaiting your decision)\ndescription: Serban wants the verdict first\nLead with the answer.',
     );
     expect(output).not.toContain('\u001b');
+  });
+
+  it('marks a withdrawn draft as set aside by woolie, apart from a human rejection, without its body', () => {
+    const base = {
+      kind: 'memory' as const,
+      name: 'verdict-first',
+      description: 'Serban wants the verdict first',
+      body: 'Lead with the answer.',
+      proposedByTaskId: 'tsk_1',
+      supersedesLessonId: null,
+      createdAt: '2026-12-14T10:01:00.000Z',
+    };
+    const output = formatThreadDetail(
+      {
+        thread,
+        messages: [],
+        truncated: false,
+        proposals: [
+          { ...base, id: 'les_1', status: 'withdrawn' },
+          { ...base, id: 'les_2', status: 'rejected' },
+        ],
+      },
+      'usr_1',
+    );
+    expect(output).toContain(
+      'les_1  memory verdict-first  (withdrawn by woolie, replaced or no longer proposed)\n\nles_2',
+    );
+    expect(output).toContain('les_2  memory verdict-first  (rejected by a household member)');
   });
 });
