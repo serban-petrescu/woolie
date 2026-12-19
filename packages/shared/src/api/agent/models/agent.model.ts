@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { LEARNED_LESSON_STATUSES } from '../../../constants/lesson.constant.ts';
 import { TASK_STATUSES } from '../../../constants/task.constant.ts';
 import {
   lessonBodySchema,
@@ -85,7 +86,8 @@ export const proposeLessonRequestSchema = z.object({
   name: lessonNameSchema,
   description: lessonDescriptionSchema,
   body: lessonBodySchema,
-  // The active version this proposal replaces; omitted for a new lesson.
+  // The active learned lesson this proposal replaces, or a pending proposal of this thread it revises (the old
+  // draft is withdrawn); omitted for a new lesson.
   replaces: z.string().optional(),
 });
 
@@ -93,8 +95,16 @@ export const proposeLessonResponseSchema = z.object({
   lesson: lessonResponseSchema,
 });
 
+export const withdrawLessonParamsSchema = z.object({
+  lessonId: z.string().min(1),
+});
+
+export const withdrawLessonResponseSchema = z.object({
+  lesson: lessonResponseSchema,
+});
+
 export const listLessonsRequestSchema = z.object({
-  status: z.enum(['proposed', 'active', 'rejected']).optional(),
+  status: z.enum(LEARNED_LESSON_STATUSES).optional(),
 });
 
 export const listLessonsResponseSchema = z.object({

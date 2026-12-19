@@ -64,7 +64,7 @@ describe('LessonService.propose', () => {
     lessons.findById.mockResolvedValue(lesson({ id: 'les_seed', kind: 'skill', proposedByTaskId: null }));
 
     await expect(
-      service.propose({ ...proposal, kind: 'skill', name: 'verdict-first', supersedesLessonId: 'les_seed' }),
+      service.propose({ ...proposal, kind: 'skill', name: 'verdict-first', replaces: 'les_seed' }),
     ).rejects.toThrow('pull request');
   });
 
@@ -72,7 +72,7 @@ describe('LessonService.propose', () => {
     const { service, lessons } = createService();
     lessons.findById.mockResolvedValue(lesson({ id: 'les_9', name: 'other-name' }));
 
-    await expect(service.propose({ ...proposal, supersedesLessonId: 'les_9' })).rejects.toThrow(InvalidArgumentsError);
+    await expect(service.propose({ ...proposal, replaces: 'les_9' })).rejects.toThrow(InvalidArgumentsError);
   });
 
   it('refuses a new memory once the prompt carries as many as it may', async () => {
@@ -82,6 +82,71 @@ describe('LessonService.propose', () => {
     );
 
     await expect(service.propose(proposal)).rejects.toThrow('consolidate or replace');
+  });
+});
+
+describe('LessonService revising and withdrawing', () => {
+  it('revises a pending draft of the thread: withdraws it and keeps what it replaced', async () => {
+    const { service, lessons } = createService();
+    lessons.listProposedOnThread.mockResolvedValue([
+      lesson({ id: 'les_draft', status: 'proposed', supersedesLessonId: 'les_old' }),
+    ]);
+    lessons.findById.mockResolvedValue(lesson({ id: 'les_old' }));
+    lessons.withdraw.mockResolvedValue(lesson({ id: 'les_draft', status: 'withdrawn' }));
+
+    await service.propose({ ...proposal, replaces: 'les_draft' });
+
+    expect(lessons.withdraw).toHaveBeenCalledWith('les_draft');
+    expect(lessons.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'proposed', supersedesLessonId: 'les_old' }),
+    );
+  });
+
+  it('refuses a revision that renames the draft', async () => {
+    const { service, lessons } = createService();
+    lessons.listProposedOnThread.mockResolvedValue([lesson({ id: 'les_draft', status: 'proposed' })]);
+
+    await expect(service.propose({ ...proposal, name: 'other', replaces: 'les_draft' })).rejects.toThrow(
+      InvalidArgumentsError,
+    );
+    expect(lessons.withdraw).not.toHaveBeenCalled();
+  });
+
+  it("refuses to revise another thread's pending proposal", async () => {
+    const { service, lessons } = createService();
+    lessons.findById.mockResolvedValue(lesson({ id: 'les_elsewhere', status: 'proposed' }));
+
+    await expect(service.propose({ ...proposal, replaces: 'les_elsewhere' })).rejects.toThrow('another thread');
+  });
+
+  it('returns the row as stored after withdrawing it', async () => {
+    const { service, lessons } = createService();
+    const stored = lesson({ id: 'les_1', status: 'withdrawn' });
+    lessons.listProposedOnThread.mockResolvedValue([lesson({ id: 'les_1', status: 'proposed' })]);
+    lessons.withdraw.mockResolvedValue(stored);
+
+    await expect(service.withdraw({ taskId: 'tsk_2', threadId: 'k7m2p9x4q2', lessonId: 'les_1' })).resolves.toBe(
+      stored,
+    );
+  });
+
+  it('refuses a withdrawal that loses the race to a human decision', async () => {
+    const { service, lessons } = createService();
+    lessons.listProposedOnThread.mockResolvedValue([lesson({ id: 'les_1', status: 'proposed' })]);
+
+    await expect(service.withdraw({ taskId: 'tsk_2', threadId: 'k7m2p9x4q2', lessonId: 'les_1' })).rejects.toThrow(
+      ConflictError,
+    );
+  });
+
+  it('refuses to withdraw what a human already settled', async () => {
+    const { service, lessons } = createService();
+    lessons.listProposedOnThread.mockResolvedValue([lesson({ id: 'les_1', status: 'rejected' })]);
+
+    await expect(service.withdraw({ taskId: 'tsk_2', threadId: 'k7m2p9x4q2', lessonId: 'les_1' })).rejects.toThrow(
+      ConflictError,
+    );
+    expect(lessons.withdraw).not.toHaveBeenCalled();
   });
 });
 

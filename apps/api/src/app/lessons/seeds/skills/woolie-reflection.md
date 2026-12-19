@@ -80,4 +80,4 @@ What holds unless the person explicitly narrows it, and the narrowings they have
 
 Reply once on this thread. For each proposal, give its id, the principle, and why you believe the person holds it. List what you considered and set aside, one line each, and any question you need answered. If you found nothing, say that and why.
 
-When a person answers your reflection with feedback, treat it as the strongest evidence you have: rewrite your proposals from it, quote it in the evidence, and propose the new versions on this thread.
+When a person answers your reflection with feedback, treat it as the strongest evidence you have: rewrite your proposals from it and quote it in the evidence. Revise a pending proposal of this thread with `wai lesson propose --replaces <its id>` (same kind and name), which withdraws the old draft so only the current one waits. Withdraw a proposal you no longer stand behind with `wai lesson withdraw <id>`. Never leave a stale draft for the person to reject.

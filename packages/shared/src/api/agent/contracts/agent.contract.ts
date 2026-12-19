@@ -18,6 +18,8 @@ import {
   listLessonsResponseSchema,
   proposeLessonRequestSchema,
   proposeLessonResponseSchema,
+  withdrawLessonParamsSchema,
+  withdrawLessonResponseSchema,
 } from '../models/agent.model.ts';
 
 // The agent plane: called by a running worker, authenticated by a task token scoped to one task.
@@ -56,6 +58,14 @@ export const agentContract = {
     })
     .input(proposeLessonRequestSchema)
     .output(proposeLessonResponseSchema),
+  withdrawLesson: oc
+    .route({
+      method: 'POST',
+      path: '/agent/v1/lessons/{lessonId}/withdraw',
+      summary: "Withdraw a pending proposal of this task's thread; it is kept, marked withdrawn",
+    })
+    .input(withdrawLessonParamsSchema)
+    .output(withdrawLessonResponseSchema),
   listLessons: oc
     .route({ method: 'GET', path: '/agent/v1/lessons', summary: 'Learned lessons, including rejected ones' })
     .input(listLessonsRequestSchema)
