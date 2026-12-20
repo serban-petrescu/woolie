@@ -41,6 +41,20 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
 
+  # Developers run `pnpm check` and the CDK locally on macOS too, so macOS-only breakage must fail here.
+  check-macos:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+
   integration:
     runs-on: ubuntu-latest
     timeout-minutes: 15
