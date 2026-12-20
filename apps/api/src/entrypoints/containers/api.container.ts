@@ -22,10 +22,10 @@ import {
 import { createAuthenticationMiddleware } from '../../app/common/middleware/authentication.middleware.ts';
 import { type ApiEnvironment, apiEnvironmentSchema } from '../../app/common/models/api-environment.model.ts';
 import type { Database } from '../../app/common/models/database.model.ts';
-import { mountOrpc } from '../../app/common/orpc/handler.util.ts';
 import { EnvironmentService } from '../../app/common/services/environment.service.ts';
 import { HttpAppService } from '../../app/common/services/http-app.service.ts';
 import { databaseOptionsFromEnvironment } from '../../app/common/utils/database-options.util.ts';
+import { mountOrpc } from '../../app/common/utils/orpc-handler.util.ts';
 import { DrizzleLessonUnitOfWork } from '../../app/lessons/repositories/lesson-unit-of-work.repository.ts';
 import { LessonService } from '../../app/lessons/services/lesson.service.ts';
 import { SpaceRepository } from '../../app/spaces/repositories/space.repository.ts';
