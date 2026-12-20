@@ -4,8 +4,8 @@ import type { WoolieContract } from '@woolie/shared/api/woolie.contract';
 import type { Hono } from 'hono';
 
 import { API_PLANE_PREFIXES } from '../constants/api-paths.constant.ts';
-import type { ApiContext } from './context.ts';
-import { toOrpcError } from './error-mapping.ts';
+import type { ApiContext } from '../orpc/context.ts';
+import { toOrpcError } from '../orpc/error-mapping.ts';
 
 // Typed against the shared contract so a module router that is missing or mis-shaped fails to compile.
 export type WoolieRouter = Router<WoolieContract, ApiContext>;
