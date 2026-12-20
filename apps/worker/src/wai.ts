@@ -1,3 +1,4 @@
+import { LEARNED_LESSON_STATUSES } from '@woolie/shared/constants/lesson.constant';
 import { Command, Option } from 'commander';
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -73,7 +74,7 @@ session
     console.log(out);
   });
 
-const lesson = program.command('lesson').description('Propose and list learned skills and memories');
+const lesson = program.command('lesson').description('Propose, revise, withdraw, and list learned skills and memories');
 
 lesson
   .command('propose')
@@ -87,7 +88,10 @@ lesson
     'one line: when a skill applies, or the fact a memory holds; shown to every future turn',
   )
   .option('-f, --file <path>', 'read the body from a file')
-  .option('-r, --replaces <lessonId>', 'the active learned lesson this proposal replaces')
+  .option(
+    '-r, --replaces <lessonId>',
+    "the active learned lesson this replaces, or this thread's pending proposal it revises (the old draft is withdrawn)",
+  )
   .action(async (options: ProposeOptions) => {
     const { lesson: proposed } = await client().proposeLesson({
       kind: options.kind,
@@ -100,10 +104,21 @@ lesson
   });
 
 lesson
+  .command('withdraw')
+  .description('Withdraw a pending proposal made on this thread; it is kept as history, marked withdrawn')
+  .argument('<lessonId>')
+  .action(async (lessonId: string) => {
+    const { lesson: withdrawn } = await client().withdrawLesson({ lessonId });
+    console.log(`${withdrawn.id} withdrawn`);
+  });
+
+lesson
   .command('ls')
-  .description('List learned lessons, including rejected ones, so nothing is proposed twice')
-  .addOption(new Option('-s, --status <status>', 'only this status').choices(['proposed', 'active', 'rejected']))
-  .action(async (options: { status?: 'proposed' | 'active' | 'rejected' }) => {
+  .description(
+    'List learned lessons, including rejected (by a human) and withdrawn (by a turn) ones, so nothing is proposed twice',
+  )
+  .addOption(new Option('-s, --status <status>', 'only this status').choices(LEARNED_LESSON_STATUSES))
+  .action(async (options: { status?: (typeof LEARNED_LESSON_STATUSES)[number] }) => {
     const { lessons } = await client().listLessons({ status: options.status });
     console.log(JSON.stringify(lessons, null, 2));
   });

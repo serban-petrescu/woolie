@@ -44,6 +44,9 @@ export function buildAgentOrpcRouter(agentService: AgentService, taskAuthenticat
     proposeLesson: authed.proposeLesson.handler(async ({ input, context }) => ({
       lesson: toLessonResponse(await agentService.proposeLesson(context.task, input)),
     })),
+    withdrawLesson: authed.withdrawLesson.handler(async ({ input, context }) => ({
+      lesson: toLessonResponse(await agentService.withdrawLesson(context.task, input.lessonId)),
+    })),
     listLessons: authed.listLessons.handler(async ({ input }) => ({
       lessons: (await agentService.listLearnedLessons(input.status)).map(toLessonResponse),
     })),

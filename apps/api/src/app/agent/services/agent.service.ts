@@ -139,7 +139,8 @@ export class AgentService {
     return this.deps.unitOfWork.run(({ messages }) => messages.countAuthoredBy(claims.taskId));
   }
 
-  // A turn may only propose; the lesson takes effect when a human approves it on this thread.
+  // A turn may only propose; the lesson takes effect when a human approves it on this thread. Replacing a pending
+  // proposal of this thread revises it and withdraws the old draft.
   proposeLesson(claims: TaskTokenClaims, request: ProposeLessonRequest): Promise<Lesson> {
     return this.deps.lessons.propose({
       taskId: claims.taskId,
@@ -148,8 +149,13 @@ export class AgentService {
       name: request.name,
       description: request.description,
       bodyText: request.body,
-      supersedesLessonId: request.replaces,
+      replaces: request.replaces,
     });
+  }
+
+  // Withdrawing only takes a draft out of the human's queue; it can never make a lesson take effect.
+  withdrawLesson(claims: TaskTokenClaims, lessonId: string): Promise<Lesson> {
+    return this.deps.lessons.withdraw({ taskId: claims.taskId, threadId: claims.threadId, lessonId });
   }
 
   listLearnedLessons(status?: LessonStatus): Promise<Lesson[]> {
